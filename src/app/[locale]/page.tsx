@@ -102,7 +102,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const displayChalets: Chalet[] = cottages.map((c: any) => ({
     id: String(c.id),
     name: c.name,
-    location: provinceDisplay[c.province] || c.province || '',
+    location: c.city || provinceDisplay[c.province] || c.province || '',
     province: c.province || '',
     price: c.price_cad || 0,
     rating: c.rating || 4.5,

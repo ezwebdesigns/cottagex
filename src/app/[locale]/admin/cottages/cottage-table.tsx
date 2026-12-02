@@ -5,7 +5,7 @@ import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, Loader2, ChevronUp
 import { updateCottage } from '@/lib/actions/cottages';
 import type { Cottage } from './page';
 
-const emptyForm = { property_token: '', name: '', slug: '', province: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
+const emptyForm = { property_token: '', name: '', slug: '', province: '', city: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
 
 export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const [cottages, setCottages] = useState(initial);
@@ -95,6 +95,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
       name: c.name || '',
       slug: c.slug || '',
       province: c.province || '',
+      city: c.city || '',
       photo: c.thumbnail || '',
       source: c.source || 'VRBO',
       affiliateUrl: c.affiliate_url || '',
@@ -147,6 +148,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
           name: form.name,
           slug: form.slug,
           province: form.province,
+          city: form.city,
           source: form.source,
           thumbnail: form.photo || null,
           affiliate_url: form.affiliateUrl || null,
@@ -345,11 +347,14 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#191e3b]">{c.name}</span>
-                    {c.is_hidden && (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wide">Hidden</span>
-                    )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#191e3b]">{c.name}</span>
+                      {c.is_hidden && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wide">Hidden</span>
+                      )}
+                    </div>
+                    {c.city && <p className="mt-0.5 text-xs text-slate-500">{c.city}</p>}
                   </div>
                 </td>
                 {showDetails && (
@@ -539,16 +544,28 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   />
                 </div>
               </div>
-              <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Province</label>
-                <input
-                  type="text"
-                  required
-                  value={form.province}
-                  onChange={(e) => setForm({ ...form, province: e.target.value })}
-                  placeholder="e.g. Ontario"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-slate-600 mb-1 block">City</label>
+                  <input
+                    type="text"
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    placeholder="e.g. Sylvan Lake"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-600 mb-1 block">Province</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.province}
+                    onChange={(e) => setForm({ ...form, province: e.target.value })}
+                    placeholder="e.g. Alberta"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                  />
+                </div>
               </div>
               {/* Source + Affiliate URL */}
               <div className="grid grid-cols-2 gap-3">

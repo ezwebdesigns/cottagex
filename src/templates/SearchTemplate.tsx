@@ -56,6 +56,7 @@ const PROVINCE_NAMES_FR: Record<string, string> = {
 interface Cottage {
   id: number;
   name: string;
+  city?: string | null;
   province: string;
   price_cad: number;
   rating: number;
@@ -182,7 +183,7 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
     return (visibleCottages || []).map(c => ({
       id: String(c.id),
       name: c.name,
-      location: c.province || '',
+      location: c.city || c.province || '',
       province: c.province || '',
       price: c.price_cad || 0,
       rating: c.rating || 0,

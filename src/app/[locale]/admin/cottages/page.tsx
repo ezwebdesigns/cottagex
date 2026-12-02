@@ -14,6 +14,7 @@ export type Cottage = {
   name: string;
   slug: string;
   province: string;
+  city: string | null;
   source: string;
   google_link: string | null;
   affiliate_url: string | null;
@@ -35,7 +36,7 @@ async function getCottages(): Promise<Cottage[]> {
     const client = await pool.connect();
     try {
       const { rows } = await client.query(
-        `SELECT property_token, name, slug, province, source, google_link, affiliate_url, is_featured, is_hidden, available, last_synced, last_pinged, last_ping_status, absence_count, availability_reason, thumbnail, ota_links, amenities
+        `SELECT property_token, name, slug, province, city, source, google_link, affiliate_url, is_featured, is_hidden, available, last_synced, last_pinged, last_ping_status, absence_count, availability_reason, thumbnail, ota_links, amenities
          FROM affiliatecottages ORDER BY is_featured DESC, name ASC`
       );
       return rows;

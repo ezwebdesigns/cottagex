@@ -55,7 +55,11 @@ function CottageCard({ cottage }: { cottage: any }) {
   const t = useTranslations();
   const photo = Array.isArray(cottage.photos) && cottage.photos[0] ? cottage.photos[0] : '';
   const badge = cottage.source || (Array.isArray(cottage.amenities) && cottage.amenities[0]) || 'Featured';
-  const location = cottage.province ? `${cottage.slug}, ${cottage.province}` : cottage.slug;
+  const location = cottage.city
+    ? `${cottage.city}, ${cottage.province}`
+    : cottage.province
+      ? `${cottage.slug}, ${cottage.province}`
+      : cottage.slug;
   const desc = Array.isArray(cottage.amenities) ? cottage.amenities.slice(0, 2).join(' • ') : '';
   const bookingUrl = cottage.affiliate_url || cottage.google_link || 'https://www.vrbo.com';
 

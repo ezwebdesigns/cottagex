@@ -126,6 +126,7 @@ async function fetchCottagesFromDB(opts) {
       id,
       slug,
       province,
+      city,
       name,
       type,
       source,

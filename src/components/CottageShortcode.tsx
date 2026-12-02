@@ -9,6 +9,8 @@ interface Cottage {
   id:            string
   slug:          string
   name:          string
+  city?:         string | null
+  province:      string
   source:        string
   thumbnail:     string | null
   price_cad:     number | null
@@ -36,7 +38,7 @@ export function CottageShortcode({ cottages, layout = 'list' }: CottageShortcode
     return (cottages || []).map((c: any) => ({
       id: String(c.id),
       name: c.name,
-      location: c.province || '',
+      location: c.city || c.province || '',
       province: c.province || '',
       price: c.price_cad || 0,
       rating: c.rating || 0,

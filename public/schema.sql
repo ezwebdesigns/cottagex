@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS affiliatecottages (
   -- ── Localisation ──────────────────────────────────────────
   slug                  TEXT NOT NULL,        -- 'muskoka', 'kawarthas', etc.
   province              TEXT NOT NULL,        -- 'ontario', 'quebec', etc.
+  city                  TEXT,                 -- city / town for the cottage
 
   -- ── Infos principales ─────────────────────────────────────
   name                  TEXT NOT NULL,
