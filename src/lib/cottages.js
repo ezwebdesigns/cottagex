@@ -9,6 +9,7 @@
 
 import { Pool } from 'pg'
 import { getCached } from '@/lib/cache'
+import { normalizeProvinceFilter } from './province-aliases.mjs'
 
 let pool = null
 function getPool() {
@@ -192,7 +193,7 @@ export async function getCottages(opts = {}) {
     : []
   const normalized = {
     slug: opts.slug || null,
-    province: opts.province || null,
+    province: normalizeProvinceFilter(opts.province) || null,
     limit: Math.min(Math.max(parseInt(opts.limit) || 3, 1), MAX_LIMIT),
     sort: VALID_SORTS.has(opts.sort) ? opts.sort : 'rating',
     categories: cats,
@@ -209,7 +210,7 @@ export async function getCottagesCount(opts = {}) {
     : []
   const normalized = {
     slug: opts.slug || null,
-    province: opts.province || null,
+    province: normalizeProvinceFilter(opts.province) || null,
     categories: cats,
     featuredOnly: opts.featuredOnly !== false,
     affiliateOnly: !!opts.affiliateOnly,
