@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/api-auth';
 import { invalidateCottages } from '@/lib/cache';
+import { COTTAGE_CATEGORIES, type CottageCategory } from '@/lib/cottage-categories';
 
 const connectionString = process.env.DATABASE_URL;
 const isLocalDb = /localhost|127\.0\.0\.1/.test(connectionString || '');
@@ -12,12 +13,16 @@ const pool = new Pool({
   ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
 });
 
+const allowedCategories = new Set<string>(COTTAGE_CATEGORIES.map(({ value }) => value));
+
 type CottageInput = {
   property_token?: string;
   name: string;
   slug: string;
   province: string;
   city: string | null;
+  categories: CottageCategory[];
+  price_cad: number | null;
   source: string;
   thumbnail: string | null;
   affiliate_url: string | null;
@@ -59,6 +64,21 @@ function parseCottageInput(value: unknown): CottageInput {
   const slug = typeof body.slug === 'string' ? body.slug.trim().toLowerCase() : '';
   const province = typeof body.province === 'string' ? body.province.trim() : '';
   const city = typeof body.city === 'string' ? body.city.trim() : '';
+  const rawCategories = body.categories ?? [];
+  if (!Array.isArray(rawCategories) || rawCategories.some((category) => (
+    typeof category !== 'string' || !allowedCategories.has(category)
+  ))) {
+    throw new CottageInputError('Categories must be selected from the available options');
+  }
+  const categories = [...new Set(rawCategories as string[])] as CottageCategory[];
+  const rawPrice = body.price_cad;
+  let priceCad: number | null = null;
+  if (rawPrice != null && rawPrice !== '') {
+    if (typeof rawPrice !== 'number' || !Number.isFinite(rawPrice) || rawPrice < 0) {
+      throw new CottageInputError('Price must be a non-negative number in CAD');
+    }
+    priceCad = rawPrice;
+  }
   const source = typeof body.source === 'string' ? body.source.trim() : '';
 
   if (!name) throw new CottageInputError('Name is required');
@@ -74,6 +94,8 @@ function parseCottageInput(value: unknown): CottageInput {
     slug,
     province,
     city: city || null,
+    categories,
+    price_cad: priceCad,
     source,
     thumbnail: parseHttpUrl(body.thumbnail, 'Photo'),
     affiliate_url: parseHttpUrl(body.affiliate_url, 'Affiliate URL'),
@@ -125,14 +147,14 @@ export async function POST(request: Request) {
     const { rows } = await pool.query(
       `INSERT INTO affiliatecottages (
         id, property_token, name, slug, province, city, source, type,
-        thumbnail, photos, affiliate_url, is_featured, is_hidden,
+        categories, price_cad, thumbnail, photos, affiliate_url, is_featured, is_hidden,
         available, availability_reason, absence_count
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, 'cottage',
-        $8, CASE WHEN $8::text IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($8::text) END,
-        $9, $10, $11, $12, $13, 0
+        $8::jsonb, $9, $10, CASE WHEN $10::text IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($10::text) END,
+        $11, $12, $13, $14, $15, 0
       )
-      RETURNING property_token, name, slug, province, city, source, google_link, affiliate_url,
+      RETURNING property_token, name, slug, province, city, source, categories, price_cad::float8 AS price_cad, google_link, affiliate_url,
         is_featured, is_hidden, available, last_synced, last_pinged, last_ping_status,
         absence_count, availability_reason, thumbnail, ota_links, amenities`,
       [
@@ -143,6 +165,8 @@ export async function POST(request: Request) {
         data.province,
         data.city,
         data.source,
+        JSON.stringify(data.categories),
+        data.price_cad,
         data.thumbnail,
         data.affiliate_url,
         data.is_featured,
@@ -181,14 +205,14 @@ export async function PATCH(request: Request) {
     const { rows } = await pool.query(
       `UPDATE affiliatecottages
        SET id = $1, name = $2, slug = $3, province = $4, city = $5, source = $6,
-           thumbnail = $7,
-           photos = CASE WHEN $7::text IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($7::text) END,
-           affiliate_url = $8, is_featured = $9, is_hidden = $10,
-           available = $11, availability_reason = $12,
-           absence_count = CASE WHEN $11 THEN 0 ELSE absence_count END,
+           categories = $7::jsonb, price_cad = $8, thumbnail = $9,
+           photos = CASE WHEN $9::text IS NULL THEN '[]'::jsonb ELSE jsonb_build_array($9::text) END,
+           affiliate_url = $10, is_featured = $11, is_hidden = $12,
+           available = $13, availability_reason = $14,
+           absence_count = CASE WHEN $13 THEN 0 ELSE absence_count END,
            updated_at = NOW()
-       WHERE property_token = $13
-       RETURNING property_token, name, slug, province, city, source, google_link, affiliate_url,
+       WHERE property_token = $15
+       RETURNING property_token, name, slug, province, city, source, categories, price_cad::float8 AS price_cad, google_link, affiliate_url,
          is_featured, is_hidden, available, last_synced, last_pinged, last_ping_status,
          absence_count, availability_reason, thumbnail, ota_links, amenities`,
       [
@@ -198,6 +222,8 @@ export async function PATCH(request: Request) {
         data.province,
         data.city,
         data.source,
+        JSON.stringify(data.categories),
+        data.price_cad,
         data.thumbnail,
         data.affiliate_url,
         data.is_featured,

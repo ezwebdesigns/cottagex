@@ -3,9 +3,10 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, Loader2, ChevronUp, ChevronDown, Eye, EyeOff, Power, Settings2 } from 'lucide-react';
 import { updateCottage } from '@/lib/actions/cottages';
+import { COTTAGE_CATEGORIES } from '@/lib/cottage-categories';
 import type { Cottage } from './page';
 
-const emptyForm = { property_token: '', name: '', slug: '', province: '', city: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
+const emptyForm = { property_token: '', name: '', slug: '', province: '', city: '', categories: [] as string[], priceCad: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
 
 export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const [cottages, setCottages] = useState(initial);
@@ -101,6 +102,8 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
       slug: c.slug || '',
       province: c.province || '',
       city: c.city || '',
+      categories: c.categories || [],
+      priceCad: c.price_cad == null ? '' : String(c.price_cad),
       photo: c.thumbnail || '',
       source: c.source || 'VRBO',
       affiliateUrl: c.affiliate_url || '',
@@ -154,6 +157,8 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
           slug: form.slug,
           province: form.province,
           city: form.city,
+          categories: form.categories,
+          price_cad: form.priceCad === '' ? null : Number(form.priceCad),
           source: form.source,
           thumbnail: form.photo || null,
           affiliate_url: form.affiliateUrl || null,
@@ -312,7 +317,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
         </select>
         <button
           onClick={() => setShowDetails(v => !v)}
-          title="Toggle slug/source columns"
+          title="Toggle slug, category, price and source columns"
           className={`flex items-center gap-2 px-3 py-2.5 rounded-full border text-sm font-medium transition-colors ${showDetails ? 'border-[#0f51ec] text-[#0f51ec] bg-blue-50' : 'border-slate-200 text-slate-500 bg-white hover:bg-slate-50'}`}
         >
           <Settings2 className="w-4 h-4" /> Details
@@ -330,6 +335,8 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
               <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Photo</th>
               <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Name</th>
               {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden md:table-cell">Slug</th>}
+              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Categories</th>}
+              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Price/night</th>}
               <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell cursor-pointer select-none" onClick={() => setSortProvince(sp => sp === 'asc' ? 'desc' : sp === 'desc' ? null : 'asc')}>
                 <span className="flex items-center gap-1">Province {sortProvince === 'asc' ? <ChevronUp className="w-3 h-3" /> : sortProvince === 'desc' ? <ChevronDown className="w-3 h-3" /> : null}</span>
               </th>
@@ -365,6 +372,20 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                 {showDetails && (
                   <td className="px-4 py-3 hidden md:table-cell">
                     <code className="text-xs text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md">{c.slug}</code>
+                  </td>
+                )}
+                {showDetails && (
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    <span className="text-xs text-slate-600">
+                      {c.categories?.length ? c.categories.join(', ') : '—'}
+                    </span>
+                  </td>
+                )}
+                {showDetails && (
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    <span className="text-xs text-slate-600">
+                      {c.price_cad != null ? `$${c.price_cad} CAD` : '—'}
+                    </span>
                   </td>
                 )}
                 <td className="px-4 py-3 hidden lg:table-cell">
@@ -580,6 +601,40 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
                   />
                 </div>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">Categories</label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl border border-slate-200 p-3">
+                  {COTTAGE_CATEGORIES.map(category => (
+                    <label key={category.value} className="flex items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={form.categories.includes(category.value)}
+                        onChange={(e) => setForm(current => ({
+                          ...current,
+                          categories: e.target.checked
+                            ? [...current.categories, category.value]
+                            : current.categories.filter(value => value !== category.value),
+                        }))}
+                        className="w-4 h-4 rounded accent-[#0f51ec]"
+                      />
+                      {category.label}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Select all that apply; these categories can be used in cottage shortcodes.</p>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">Price per night (CAD)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.priceCad}
+                  onChange={(e) => setForm({ ...form, priceCad: e.target.value })}
+                  placeholder="e.g. 558"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                />
               </div>
               {/* Source + Affiliate URL */}
               <div className="grid grid-cols-2 gap-3">

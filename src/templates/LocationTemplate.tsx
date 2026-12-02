@@ -9,6 +9,7 @@ import SmartLink from '@/components/cottagex/SmartLink';
 import MapSection from '@/components/cottagex/MapSection';
 import { BreadcrumbSchema, PlaceSchema, ItemListSchema, FAQPageSchema } from '@/components/seo/SchemaOrg';
 import Image from 'next/image';
+import { formatCottageLocation } from '@/lib/cottage-location';
 
 type LocationTemplateProps = {
   locale: string;
@@ -50,7 +51,7 @@ export default function LocationTemplate({ locale, slug, pageData, name: namePro
     return (cottages || []).map(c => ({
       id: String(c.id),
       name: c.name,
-      location: locName,
+      location: formatCottageLocation(c.city, c.province, locName),
       province: c.province || '',
       price: c.price_cad || 0,
       rating: c.rating || 0,

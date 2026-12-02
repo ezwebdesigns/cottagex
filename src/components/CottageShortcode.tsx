@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useProductSchemas } from '@/hooks/useProductSchemas'
 import ListicleCard from '@/components/ListicleCard'
 import PropertyCard from '@/components/cottagex/PropertyCard'
+import { formatCottageLocation } from '@/lib/cottage-location'
 
 interface Cottage {
   id:            string
@@ -38,7 +39,7 @@ export function CottageShortcode({ cottages, layout = 'list' }: CottageShortcode
     return (cottages || []).map((c: any) => ({
       id: String(c.id),
       name: c.name,
-      location: c.city || c.province || '',
+      location: formatCottageLocation(c.city, c.province),
       province: c.province || '',
       price: c.price_cad || 0,
       rating: c.rating || 0,

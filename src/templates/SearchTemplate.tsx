@@ -11,6 +11,7 @@ import SearchInspirations from '@/components/cottagex/SearchInspirations';
 import CategoryScroller from '@/components/cottagex/CategoryScroller';
 import SmartLink from '@/components/cottagex/SmartLink';
 import { BreadcrumbSchema, ItemListSchema, FAQPageSchema } from '@/components/seo/SchemaOrg';
+import { formatCottageLocation } from '@/lib/cottage-location';
 
 const categoryIconMap: Record<string, React.ElementType> = {
   lakefront: Kayak, 'hot-tub': Bath, family: Users, luxury: Gem,
@@ -183,7 +184,7 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
     return (visibleCottages || []).map(c => ({
       id: String(c.id),
       name: c.name,
-      location: c.city || c.province || '',
+      location: formatCottageLocation(c.city, c.province),
       province: c.province || '',
       price: c.price_cad || 0,
       rating: c.rating || 0,

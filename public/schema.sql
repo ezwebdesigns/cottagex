@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS affiliatecottages (
 
   -- ── Commodités ────────────────────────────────────────────
   amenities             JSONB DEFAULT '[]',   -- ["Hot tub", "Pet-friendly", ...]
+  categories            JSONB NOT NULL DEFAULT '[]', -- curated categories used by shortcodes
   excluded_amenities    JSONB DEFAULT '[]',
 
   -- ── Check-in / Check-out ──────────────────────────────────

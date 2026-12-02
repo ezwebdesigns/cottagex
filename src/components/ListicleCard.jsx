@@ -2,6 +2,7 @@
 
 import { ExternalLink, MapPin } from 'lucide-react';
 import StarRating from '@/components/StarRating';
+import { formatCottageLocation } from '@/lib/cottage-location';
 
 export default function ListicleCard({ cottage, rank = 1 }) {
   const {
@@ -49,7 +50,7 @@ export default function ListicleCard({ cottage, rank = 1 }) {
           </h3>
           <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
             <MapPin size={10} className="text-[#1F51C6]" />
-            <span className="capitalize">{cottage.city || cottage.province || cottage.slug || ''}</span>
+            <span className="capitalize">{formatCottageLocation(cottage.city, cottage.province, cottage.slug || '')}</span>
           </div>
         </div>
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">

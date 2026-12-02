@@ -12,6 +12,7 @@ import InspirationSection from '@/components/cottagex/InspirationSection';
 import CTASection from '@/components/cottagex/CTASection';
 import type { Chalet } from '@/components/cottagex/PropertyCard';
 import { seoFor } from '@/lib/seo-meta';
+import { formatCottageLocation } from '@/lib/cottage-location';
 
 export const revalidate = 3600;
 export const dynamic = 'force-dynamic';
@@ -102,7 +103,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const displayChalets: Chalet[] = cottages.map((c: any) => ({
     id: String(c.id),
     name: c.name,
-    location: c.city || provinceDisplay[c.province] || c.province || '',
+    location: formatCottageLocation(c.city, provinceDisplay[c.province] || c.province),
     province: c.province || '',
     price: c.price_cad || 0,
     rating: c.rating || 4.5,
