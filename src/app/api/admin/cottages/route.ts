@@ -93,6 +93,16 @@ async function readCottageInput(request: Request): Promise<CottageInput> {
   return parseCottageInput(body);
 }
 
+async function requireExistingDestination(data: CottageInput) {
+  const { rowCount } = await pool.query(
+    'SELECT 1 FROM affiliatecottages WHERE slug = $1 AND province = $2 LIMIT 1',
+    [data.slug, data.province],
+  );
+  if (!rowCount) {
+    throw new CottageInputError('Choose an existing destination for the selected province');
+  }
+}
+
 async function refreshCottagePages() {
   try {
     await invalidateCottages();
@@ -108,6 +118,7 @@ export async function POST(request: Request) {
 
   try {
     const data = await readCottageInput(request);
+    await requireExistingDestination(data);
     const propertyToken = `manual-${randomUUID()}`;
     const id = `${data.slug}-${propertyToken}`;
     const availabilityReason = data.available ? null : 'manual';
@@ -164,6 +175,7 @@ export async function PATCH(request: Request) {
     if (!data.property_token) {
       throw new CottageInputError('Property token is required');
     }
+    await requireExistingDestination(data);
 
     const availabilityReason = data.available ? null : 'manual';
     const { rows } = await pool.query(

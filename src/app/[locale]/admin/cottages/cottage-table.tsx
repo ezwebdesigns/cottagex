@@ -58,6 +58,11 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
 
   const destinations = useMemo(() => Object.keys(destinationCounts).sort(), [destinationCounts]);
 
+  const formDestinations = useMemo(
+    () => [...new Set(cottages.filter(c => c.province === form.province).map(c => c.slug).filter(Boolean))].sort(),
+    [cottages, form.province],
+  );
+
   const filtered = cottages.filter(c =>
     (c.name?.toLowerCase()?.includes(search.toLowerCase()) ||
      c.slug?.includes(search.toLowerCase()) ||
@@ -521,7 +526,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                 </div>
                 {uploadError && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError}</p>}
               </div>
-              {/* Name + Slug */}
+              {/* Name + Destination */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-slate-600 mb-1 block">Name</label>
@@ -534,14 +539,23 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Slug</label>
-                  <input
-                    type="text"
+                  <label className="text-xs font-medium text-slate-600 mb-1 block">Destination</label>
+                  <select
                     required
                     value={form.slug}
-                    onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') })}
+                    onChange={(e) => setForm({ ...form, slug: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-                  />
+                  >
+                    <option value="">Select an existing destination</option>
+                    {formDestinations.map(destination => (
+                      <option key={destination} value={destination}>
+                        {destination.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')}
+                      </option>
+                    ))}
+                  </select>
+                  {formDestinations.length === 0 && (
+                    <p className="mt-1 text-xs text-amber-700">No existing destination for this province. Create the destination first.</p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -561,7 +575,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                     type="text"
                     required
                     value={form.province}
-                    onChange={(e) => setForm({ ...form, province: e.target.value })}
+                    onChange={(e) => setForm({ ...form, province: e.target.value, slug: '' })}
                     placeholder="e.g. Alberta"
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
                   />
