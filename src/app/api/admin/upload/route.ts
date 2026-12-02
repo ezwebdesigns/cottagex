@@ -21,7 +21,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ url: blob.url });
-  } catch {
+  } catch (error) {
+    console.error('POST /api/admin/upload failed:', error);
     return NextResponse.json({ error: 'Upload error' }, { status: 500 });
   }
 }

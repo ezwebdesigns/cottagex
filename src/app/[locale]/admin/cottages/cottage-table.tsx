@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
-import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, ChevronUp, ChevronDown, Eye, EyeOff, Power, Settings2 } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, Loader2, ChevronUp, ChevronDown, Eye, EyeOff, Power, Settings2 } from 'lucide-react';
 import { updateCottage } from '@/lib/actions/cottages';
 import type { Cottage } from './page';
 
-const emptyForm = { property_token: '', name: '', slug: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
+const emptyForm = { property_token: '', name: '', slug: '', province: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
 
 export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const [cottages, setCottages] = useState(initial);
@@ -18,6 +18,10 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [sortProvince, setSortProvince] = useState<'asc' | 'desc' | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -79,12 +83,18 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const start = (safePage - 1) * pageSize;
   const pageRows = sorted.slice(start, start + pageSize);
 
-  const openAdd = () => { setForm(emptyForm); setShowModal(true); };
+  const openAdd = () => {
+    setForm(emptyForm);
+    setSaveError('');
+    setUploadError('');
+    setShowModal(true);
+  };
   const openEdit = (c: Cottage) => {
     setForm({
       property_token: c.property_token,
       name: c.name || '',
       slug: c.slug || '',
+      province: c.province || '',
       photo: c.thumbnail || '',
       source: c.source || 'VRBO',
       affiliateUrl: c.affiliate_url || '',
@@ -94,34 +104,71 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
       availability_reason: c.availability_reason,
       absence_count: c.absence_count,
     });
+    setSaveError('');
+    setUploadError('');
     setShowModal(true);
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    setUploadError('');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const response = await fetch('/api/admin/upload', { method: 'POST', body });
+      const result = await response.json() as { url?: string; error?: string };
+      const url = result.url;
+      if (!response.ok || !url) {
+        throw new Error(result.error || 'Image upload failed');
+      }
+      setForm(current => ({ ...current, photo: url }));
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Image upload failed');
+    } finally {
+      setUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.property_token) return;
-    setSaving(form.property_token);
-    const res = await updateCottage(form.property_token, {
-      affiliate_url: form.affiliateUrl || null,
-      is_featured: form.featured,
-      is_hidden: form.hidden,
-      available: form.available,
-      availability_reason: form.available ? null : 'manual',
-      absence_count: form.available ? 0 : form.absence_count,
-    });
-    setSaving(null);
-    if (!res.success) { alert('Error: ' + res.error); return; }
-    setCottages(prev => prev.map(c => c.property_token === form.property_token ? {
-      ...c,
-      affiliate_url: form.affiliateUrl || null,
-      is_featured: form.featured,
-      is_hidden: form.hidden,
-      available: form.available,
-      availability_reason: form.available ? null : 'manual',
-      absence_count: form.available ? 0 : form.absence_count,
-      thumbnail: form.photo || c.thumbnail,
-    } : c));
-    setShowModal(false);
+    const isNew = !form.property_token;
+    const saveKey = form.property_token || 'new';
+    setSaving(saveKey);
+    setSaveError('');
+    try {
+      const response = await fetch('/api/admin/cottages', {
+        method: isNew ? 'POST' : 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(form.property_token ? { property_token: form.property_token } : {}),
+          name: form.name,
+          slug: form.slug,
+          province: form.province,
+          source: form.source,
+          thumbnail: form.photo || null,
+          affiliate_url: form.affiliateUrl || null,
+          is_featured: form.featured,
+          is_hidden: form.hidden,
+          available: form.available,
+        }),
+      });
+      const result = await response.json() as { cottage?: Cottage; error?: string };
+      if (!response.ok || !result.cottage) {
+        throw new Error(result.error || 'Could not save cottage');
+      }
+      const savedCottage = result.cottage;
+      setCottages(current => isNew
+        ? [savedCottage, ...current]
+        : current.map(c => c.property_token === form.property_token ? savedCottage : c));
+      setShowModal(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save cottage');
+    } finally {
+      setSaving(null);
+    }
   };
 
   const toggleFeatured = async (c: Cottage) => {
@@ -263,7 +310,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
         >
           <Settings2 className="w-4 h-4" /> Details
         </button>
-        <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors min-h-[44px]">
+        <button type="button" onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors min-h-[44px]">
           <Plus className="w-4 h-4" /> Add Cottage
         </button>
       </div>
@@ -427,7 +474,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
           <div className="bg-white rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-[2rem]">
-              <h2 className="text-lg font-bold text-[#191e3b]">Edit Cottage</h2>
+              <h2 className="text-lg font-bold text-[#191e3b]">{form.property_token ? 'Edit Cottage' : 'Add Cottage'}</h2>
               <button onClick={() => setShowModal(false)} className="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center">
                 <X className="w-5 h-5 text-[#191e3b]" />
               </button>
@@ -442,19 +489,32 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   ) : (
                     <div className="w-16 h-16 rounded-2xl bg-slate-100" />
                   )}
-                  <div className="flex-1 flex items-center gap-2">
-                    <input
-                      type="url"
-                      value={form.photo}
-                      onChange={(e) => setForm({ ...form, photo: e.target.value })}
-                      placeholder="https://..."
-                      className="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-                    />
-                    <button type="button" className="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm flex items-center gap-1">
-                      <Upload className="w-4 h-4 text-slate-500" />
+                  <div className="flex flex-col items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={uploadingPhoto}
+                      className="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-slate-500" />}
+                      {uploadingPhoto ? 'Uploading...' : form.photo ? 'Change image' : 'Upload image'}
                     </button>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handlePhotoUpload}
+                      disabled={uploadingPhoto}
+                    />
+                    {form.photo && (
+                      <button type="button" onClick={() => setForm({ ...form, photo: '' })} className="text-xs text-red-600 hover:text-red-700">
+                        Remove image
+                      </button>
+                    )}
                   </div>
                 </div>
+                {uploadError && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError}</p>}
               </div>
               {/* Name + Slug */}
               <div className="grid grid-cols-2 gap-3">
@@ -478,6 +538,17 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
                   />
                 </div>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-600 mb-1 block">Province</label>
+                <input
+                  type="text"
+                  required
+                  value={form.province}
+                  onChange={(e) => setForm({ ...form, province: e.target.value })}
+                  placeholder="e.g. Ontario"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                />
               </div>
               {/* Source + Affiliate URL */}
               <div className="grid grid-cols-2 gap-3">
@@ -521,12 +592,13 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                 </label>
               </div>
               {/* Actions */}
+              {saveError && <p role="alert" className="text-sm text-red-600">{saveError}</p>}
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-[#191e3b] hover:bg-slate-50 transition-colors">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving === form.property_token} className="flex-1 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors disabled:opacity-50">
-                  {saving === form.property_token ? 'Saving...' : 'Save Changes'}
+                <button type="submit" disabled={saving === (form.property_token || 'new') || uploadingPhoto} className="flex-1 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors disabled:opacity-50">
+                  {saving === (form.property_token || 'new') ? 'Saving...' : form.property_token ? 'Save Changes' : 'Add Cottage'}
                 </button>
               </div>
             </form>

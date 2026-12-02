@@ -182,7 +182,7 @@ export async function GET(request) {
          FROM affiliatecottages`
       )
       const missing = dbRows
-        .filter(r => !seenTokens.has(r.property_token) && okSlugs.has(r.slug) && r.available === true && r.not_manual)
+        .filter(r => !r.property_token.startsWith('manual-') && !seenTokens.has(r.property_token) && okSlugs.has(r.slug) && r.available === true && r.not_manual)
         .map(r => r.property_token)
       results.missed = missing.length
       if (missing.length > 0) {
@@ -209,7 +209,7 @@ export async function GET(request) {
        FROM affiliatecottages`
     )
     const missing = dbRows.filter(r =>
-      !seenTokens.has(r.property_token) && okSlugs.has(r.slug) &&
+      !r.property_token.startsWith('manual-') && !seenTokens.has(r.property_token) && okSlugs.has(r.slug) &&
       r.available === true && r.availability_reason !== 'manual'
     )
     results.missed = missing.length
