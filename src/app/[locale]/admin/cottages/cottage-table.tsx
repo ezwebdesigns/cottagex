@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, Loader2, ChevronUp, ChevronDown, Eye, EyeOff, Power, Settings2 } from 'lucide-react';
 import { updateCottage } from '@/lib/actions/cottages';
 import { COTTAGE_CATEGORIES } from '@/lib/cottage-categories';
+import { normalizeProvinceFilter } from '@/lib/province-aliases.mjs';
 import type { Cottage } from './page';
 
 const emptyForm = { property_token: '', name: '', slug: '', province: '', city: '', categories: [] as string[], priceCad: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
@@ -60,7 +61,16 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const destinations = useMemo(() => Object.keys(destinationCounts).sort(), [destinationCounts]);
 
   const formDestinations = useMemo(
-    () => [...new Set(cottages.filter(c => c.province === form.province).map(c => c.slug).filter(Boolean))].sort(),
+    () => {
+      const targetProvince = normalizeProvinceFilter(form.province.trim());
+      if (!targetProvince) return [];
+      return [...new Set(
+        cottages
+          .filter(c => normalizeProvinceFilter((c.province || '').trim()) === targetProvince)
+          .map(c => c.slug)
+          .filter(Boolean),
+      )].sort();
+    },
     [cottages, form.province],
   );
 

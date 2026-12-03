@@ -9,7 +9,7 @@
 
 import { Pool } from 'pg'
 import { getCached } from '@/lib/cache'
-import { normalizeProvinceFilter } from './province-aliases.mjs'
+import { normalizeProvinceFilter, getProvinceQueryValues } from './province-aliases.mjs'
 
 let pool = null
 function getPool() {
@@ -92,8 +92,14 @@ async function fetchCottagesFromDB(opts) {
     conditions.push(`slug = $${paramIndex++}`)
     params.push(slug)
   } else if (province) {
-    conditions.push(`province = $${paramIndex++}`)
-    params.push(province)
+    const provinceValues = getProvinceQueryValues(province)
+    if (provinceValues.length === 1) {
+      conditions.push(`province = $${paramIndex++}`)
+      params.push(provinceValues[0])
+    } else if (provinceValues.length > 1) {
+      conditions.push(`province = ANY($${paramIndex++}::text[])`)
+      params.push(provinceValues)
+    }
   }
 
   if (featuredOnly) {
@@ -235,8 +241,14 @@ export async function getCottagesCount(opts = {}) {
       conditions.push(`slug = $${i++}`)
       params.push(normalized.slug)
     } else if (normalized.province) {
-      conditions.push(`province = $${i++}`)
-      params.push(normalized.province)
+      const provinceValues = getProvinceQueryValues(normalized.province)
+      if (provinceValues.length === 1) {
+        conditions.push(`province = $${i++}`)
+        params.push(provinceValues[0])
+      } else if (provinceValues.length > 1) {
+        conditions.push(`province = ANY($${i++}::text[])`)
+        params.push(provinceValues)
+      }
     }
     if (normalized.featuredOnly) conditions.push('is_featured = true')
     for (const cat of normalized.categories) {

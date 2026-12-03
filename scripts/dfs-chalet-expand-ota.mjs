@@ -34,6 +34,7 @@ const CANON = {
   'new-brunswick': 'New Brunswick', 'nova-scotia': 'Nova Scotia', ontario: 'Ontario',
   pei: 'Prince Edward Island', saskatchewan: 'Saskatchewan', quebec: 'Quebec',
 }
+const DB_PROVINCE = { ...CANON, pei: 'PEI' }
 const TARGET = ['vrbo.com', 'expedia.com', 'expedia.ca', 'booking.com']
 const DFS_BASE = process.env.DATAFORSEO_BASE || 'https://api.dataforseo.com'
 const cred = Buffer.from(`${process.env.DATAFORSEO_LOGIN || ''}:${process.env.DATAFORSEO_API_PASSWORD || ''}`).toString('base64')
@@ -60,7 +61,7 @@ if (args.find(a => a.startsWith('--normalize'))) {
       when lower(trim(province)) in ('new brunswick','new-brunswick') then 'New Brunswick'
       when lower(trim(province)) in ('nova scotia','nova-scotia') then 'Nova Scotia'
       when lower(trim(province)) in ('ontario') then 'Ontario'
-      when lower(trim(province)) in ('prince edward island','pei') then 'Prince Edward Island'
+      when lower(trim(province)) in ('prince edward island','pei') then 'PEI'
       when lower(trim(province)) in ('quebec') then 'Quebec'
       when lower(trim(province)) in ('saskatchewan') then 'Saskatchewan'
       else province
@@ -201,7 +202,7 @@ async function enrichWorker() {
       id: x.id,
       property_token: x.id,
       slug: x.dest.slug,
-      province: CANON[x.dest.province] || x.dest.province,
+      province: DB_PROVINCE[x.dest.province] || x.dest.province,
       name: String(x.item?.title || info?.title || '').trim(),
       type: x.dest.hl === 'fr' ? 'chalet' : 'cottage',
       source: 'dataforseo',

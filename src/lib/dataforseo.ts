@@ -205,6 +205,8 @@ export function locationName(province: string): string {
 }
 
 export function prettyProvince(province: string): string {
+  const slug = province.trim().toLowerCase().replace(/\s+/g, '-')
+  if (slug === 'pei' || slug === 'prince-edward-island') return 'PEI'
   return province.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }
 

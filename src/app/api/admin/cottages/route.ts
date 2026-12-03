@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAuth } from '@/lib/api-auth';
 import { invalidateCottages } from '@/lib/cache';
 import { COTTAGE_CATEGORIES, type CottageCategory } from '@/lib/cottage-categories';
+import { normalizeProvinceFilter, getProvinceQueryValues } from '@/lib/province-aliases.mjs';
 
 const connectionString = process.env.DATABASE_URL;
 const isLocalDb = /localhost|127\.0\.0\.1/.test(connectionString || '');
@@ -62,7 +63,8 @@ function parseCottageInput(value: unknown): CottageInput {
   const body = value as Record<string, unknown>;
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const slug = typeof body.slug === 'string' ? body.slug.trim().toLowerCase() : '';
-  const province = typeof body.province === 'string' ? body.province.trim() : '';
+  const rawProvince = typeof body.province === 'string' ? body.province.trim() : '';
+  const province = rawProvince ? normalizeProvinceFilter(rawProvince) : '';
   const city = typeof body.city === 'string' ? body.city.trim() : '';
   const rawCategories = body.categories ?? [];
   if (!Array.isArray(rawCategories) || rawCategories.some((category) => (
@@ -117,8 +119,8 @@ async function readCottageInput(request: Request): Promise<CottageInput> {
 
 async function requireExistingDestination(data: CottageInput) {
   const { rowCount } = await pool.query(
-    'SELECT 1 FROM affiliatecottages WHERE slug = $1 AND province = $2 LIMIT 1',
-    [data.slug, data.province],
+    'SELECT 1 FROM affiliatecottages WHERE slug = $1 AND province = ANY($2::text[]) LIMIT 1',
+    [data.slug, getProvinceQueryValues(data.province)],
   );
   if (!rowCount) {
     throw new CottageInputError('Choose an existing destination for the selected province');
