@@ -16,6 +16,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   const [filterAvailability, setFilterAvailability] = useState('all');
   const [filterProvince, setFilterProvince] = useState('all');
   const [filterDestination, setFilterDestination] = useState('all');
+  const [filterCategory, setFilterCategory] = useState('all');
   const [showDetails, setShowDetails] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -30,7 +31,7 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
 
   useEffect(() => {
     setPage(1);
-  }, [search, filterFeatured, filterAvailability, filterProvince, filterDestination, sortProvince, pageSize]);
+  }, [search, filterFeatured, filterAvailability, filterProvince, filterDestination, filterCategory, sortProvince, pageSize]);
 
   const counts = useMemo(() => {
     const total = cottages.length;
@@ -60,6 +61,23 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
 
   const destinations = useMemo(() => Object.keys(destinationCounts).sort(), [destinationCounts]);
 
+  const categoryCounts = useMemo(() => {
+    const byCategory: Record<string, number> = {};
+    for (const cat of COTTAGE_CATEGORIES) byCategory[cat.value] = 0;
+    let none = 0;
+    for (const c of cottages) {
+      const cats = Array.isArray(c.categories) ? c.categories : [];
+      if (cats.length === 0) {
+        none += 1;
+      } else {
+        for (const cat of cats) {
+          byCategory[cat] = (byCategory[cat] || 0) + 1;
+        }
+      }
+    }
+    return { none, byCategory };
+  }, [cottages]);
+
   const formDestinations = useMemo(
     () => {
       const targetProvince = normalizeProvinceFilter(form.province.trim());
@@ -84,7 +102,11 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
        filterAvailability === 'inactive' ? c.available === false :
        c.is_hidden === true)) &&
     (filterProvince === 'all' || c.province === filterProvince) &&
-    (filterDestination === 'all' || c.slug === filterDestination)
+    (filterDestination === 'all' || c.slug === filterDestination) &&
+    (filterCategory === 'all' ||
+      (filterCategory === 'none'
+        ? !Array.isArray(c.categories) || c.categories.length === 0
+        : Array.isArray(c.categories) && c.categories.includes(filterCategory)))
   );
 
   const sorted = sortProvince
@@ -275,8 +297,8 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="relative flex-1">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-5">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
@@ -324,6 +346,20 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
           {destinations.map(d => (
             <option key={d} value={d}>{d} ({destinationCounts[d]})</option>
           ))}
+        </select>
+        <select
+          aria-label="Filter by category"
+          value={filterCategory}
+          onChange={(e) => setFilterCategory(e.target.value)}
+          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+        >
+          <option value="all">All Categories</option>
+          {COTTAGE_CATEGORIES.map(cat => (
+            <option key={cat.value} value={cat.value}>
+              {cat.label} ({categoryCounts.byCategory[cat.value] || 0})
+            </option>
+          ))}
+          <option value="none">None ({categoryCounts.none})</option>
         </select>
         <button
           onClick={() => setShowDetails(v => !v)}
