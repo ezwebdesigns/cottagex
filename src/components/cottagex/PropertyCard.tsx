@@ -1,10 +1,8 @@
-﻿'use client';
+'use client';
 
 import Image from 'next/image';
 import { Star, Heart, MapPin, ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import vrboLogo from '@/../public/images/vrbo3.png';
-import expediaLogo from '@/../public/images/expedia3.png';
 
 export type Chalet = {
   id: string;
@@ -41,9 +39,6 @@ type PropertyCardProps = {
 export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, categoryBadge, withSchema = true, compact = false }: PropertyCardProps) {
   const t = useTranslations();
   const badgeLabel = categoryBadge || (t.raw('badges') as Record<string, string>)[chalet.badge] || chalet.badge;
-  const sourceLower = (chalet.source || '').toLowerCase();
-  const isVrbo = sourceLower.includes('vrbo');
-  const isExpedia = sourceLower.includes('expedia');
   const starCount = Math.min(5, Math.max(0, Math.round(chalet.rating || 0)));
 
   const schema: Record<string, any> = {
@@ -89,26 +84,6 @@ export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, cat
         <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur text-[#191e3b] text-[10px] font-semibold">
           {badgeLabel}
         </div>
-        {isVrbo && (
-          <Image
-            src={vrboLogo}
-            alt="VRBO"
-            width={48}
-            height={32}
-            className="absolute bottom-2 left-2 h-3.5 sm:h-4 w-auto drop-shadow-sm"
-            loading="lazy"
-          />
-        )}
-        {isExpedia && (
-          <Image
-            src={expediaLogo}
-            alt="Expedia"
-            width={48}
-            height={32}
-            className="absolute bottom-2 left-2 h-3.5 sm:h-4 w-auto drop-shadow-sm"
-            loading="lazy"
-          />
-        )}
         {onToggleFavorite && (
           <button
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleFavorite(chalet); }}
