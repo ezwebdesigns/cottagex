@@ -42,7 +42,7 @@ body {
   display: none;
 }
 
-.prose img {
+.prose :where(img):not(:where(.not-prose, .not-prose *)) {
   width: 100%;
   height: auto;
   border-radius: 1rem;

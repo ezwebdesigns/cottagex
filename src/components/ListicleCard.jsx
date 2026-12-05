@@ -1,68 +1,109 @@
 'use client';
 
-import { ExternalLink, MapPin } from 'lucide-react';
+import { BedDouble, ExternalLink, MapPin, Users } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import StarRating from '@/components/StarRating';
 import { formatCottageLocation } from '@/lib/cottage-location';
 
-export default function ListicleCard({ cottage, rank = 1 }) {
+export default function ListicleCard({ cottage, rank = 1, priority = false }) {
+  const locale = useLocale();
+  const isFr = locale === 'fr';
   const {
     name,
     thumbnail,
     price_cad,
     rating,
+    reviews,
+    sleeps,
+    bedrooms,
     amenities = [],
     affiliate_url,
     google_link,
   } = cottage;
 
   const bookingUrl = affiliate_url || google_link || '#';
-  const vibe = amenities.length > 0 ? amenities[0] : null;
+  const vibe = Array.isArray(amenities) && amenities.length > 0 ? amenities[0] : null;
+  const locationText = formatCottageLocation(cottage.city, cottage.province, cottage.slug || '');
 
   return (
     <div className="bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-md hover:shadow-xl transition-all duration-300 grid grid-cols-1 lg:grid-cols-[2fr_3fr]">
-      <div className="relative min-h-[150px] bg-slate-100">
+      <div className="relative h-52 sm:h-60 lg:h-auto lg:min-h-[210px] overflow-hidden bg-slate-100">
         {thumbnail ? (
-          <img src={thumbnail} alt={name} className="absolute inset-0 w-full h-full object-cover" />
+          <img
+            src={thumbnail}
+            alt={name}
+            loading={priority ? 'eager' : 'lazy'}
+            className="w-full h-full object-cover lg:absolute lg:inset-0"
+          />
         ) : (
-          <div className="absolute inset-0 bg-slate-200 flex items-center justify-center text-2xl">🏡</div>
+          <div className="w-full h-full lg:absolute lg:inset-0 bg-slate-200 flex items-center justify-center text-2xl">
+            🏡
+          </div>
         )}
         <div className="absolute top-3 left-3 w-8 h-8 bg-[#0B1B40] text-white rounded-full flex items-center justify-center font-bold text-sm shadow-lg">
           #{rank}
         </div>
       </div>
-      <div className="p-5 flex flex-col justify-between">
+
+      <div className="p-5 flex flex-col justify-between min-w-0">
         <div>
           <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
             {vibe && (
-              <span className="bg-blue-50 text-[#1F51C6] text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full">
+              <span className="bg-blue-50 text-[#1F51C6] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
                 {vibe}
               </span>
             )}
             {rating && (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 ml-auto">
                 <StarRating rating={parseFloat(rating)} size={12} />
                 <span className="text-xs font-bold text-[#0B1B40]">{parseFloat(rating).toFixed(1)}</span>
+                {reviews > 0 && (
+                  <span className="text-[11px] text-slate-400">({reviews})</span>
+                )}
               </div>
             )}
           </div>
-          <h3 className="text-lg font-bold text-[#0B1B40] mb-1 leading-tight">
+
+          <h3 className="text-lg font-bold text-[#0B1B40] mb-1.5 leading-tight">
             {name}
           </h3>
-          <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-            <MapPin size={10} className="text-[#1F51C6]" />
-            <span className="capitalize">{formatCottageLocation(cottage.city, cottage.province, cottage.slug || '')}</span>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-3">
+            <span className="inline-flex items-center gap-1">
+              <MapPin size={12} className="text-[#1F51C6] shrink-0" />
+              <span className="capitalize">{locationText}</span>
+            </span>
+            {bedrooms > 0 && (
+              <span className="inline-flex items-center gap-1 font-medium normal-case text-slate-500">
+                <BedDouble size={13} className="text-slate-400 shrink-0" />
+                {bedrooms} {isFr ? (bedrooms > 1 ? 'chambres' : 'chambre') : (bedrooms > 1 ? 'beds' : 'bed')}
+              </span>
+            )}
+            {sleeps > 0 && (
+              <span className="inline-flex items-center gap-1 font-medium normal-case text-slate-500">
+                <Users size={13} className="text-slate-400 shrink-0" />
+                {sleeps} {isFr ? 'pers.' : 'guests'}
+              </span>
+            )}
           </div>
         </div>
+
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">ESTIMATED RATE</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">
+              {isFr ? 'TARIF ESTIMÉ' : 'ESTIMATED RATE'}
+            </p>
             {price_cad ? (
               <>
                 <span className="text-xl font-black text-[#1F51C6]">${parseInt(price_cad)}</span>
-                <span className="text-[10px] text-slate-500 font-medium"> / night</span>
+                <span className="text-[10px] text-slate-500 font-medium">
+                  {isFr ? ' / nuit' : ' / night'}
+                </span>
               </>
             ) : (
-              <span className="text-xs text-slate-400">Check price</span>
+              <span className="text-xs text-slate-400">
+                {isFr ? 'Voir le tarif' : 'Check price'}
+              </span>
             )}
           </div>
           <a
@@ -71,7 +112,7 @@ export default function ListicleCard({ cottage, rank = 1 }) {
             rel="noopener noreferrer sponsored"
             className="bg-[#0B1B40] hover:bg-[#1F51C6] text-white px-4 py-2 rounded-full font-bold transition-all flex items-center gap-1.5 text-xs shadow-md"
           >
-            Check Availability <ExternalLink size={14} />
+            {isFr ? 'Voir les disponibilités' : 'Check Availability'} <ExternalLink size={14} />
           </a>
         </div>
       </div>
