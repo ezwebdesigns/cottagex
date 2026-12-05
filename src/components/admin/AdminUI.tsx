@@ -95,7 +95,7 @@ export function AdminPageHeader({
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[22px] font-semibold tracking-tight text-[#191e3b]">{title}</h1>
+              <h1 className="text-[22px] font-light tracking-tight text-[#191e3b]">{title}</h1>
               {badge}
             </div>
             {description && <p className="text-xs text-slate-400 mt-1">{description}</p>}
@@ -136,7 +136,7 @@ export function AdminCard({
           }`}
         >
           <div>
-            {title && <h2 className="text-[15px] font-semibold text-[#191e3b]">{title}</h2>}
+            {title && <h2 className="text-[15px] font-light text-[#191e3b]">{title}</h2>}
             {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -173,7 +173,7 @@ export function AdminAccordion({
         className="w-full flex items-center justify-between gap-3 px-5 md:px-6 py-4 hover:bg-[#f8faff]/70 transition-colors text-left cursor-pointer"
       >
         <div>
-          <h3 className="text-[15px] font-semibold text-[#191e3b]">{title}</h3>
+          <h3 className="text-[15px] font-light text-[#191e3b]">{title}</h3>
           {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
         </div>
         <span className="w-8 h-8 rounded-full bg-[#f7f9ff] flex items-center justify-center text-slate-400 flex-shrink-0">
