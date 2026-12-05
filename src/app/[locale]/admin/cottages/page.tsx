@@ -55,11 +55,7 @@ export default async function AdminCottagesPage() {
   const cottages = await getCottages();
 
   return (
-    <div className="p-6 md:p-10 animate-in fade-in duration-200">
-      <div className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-[#0B1B40]">Cottages</h1>
-        <p className="mt-1 text-sm text-gray-500">Manage catalogue, availability and featured listings</p>
-      </div>
+    <div className="space-y-4">
       <CottageTable cottages={cottages} />
     </div>
   );

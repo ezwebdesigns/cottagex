@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Upload, Loader2 } from 'lucide-react';
+import { ADMIN_BTN_PRIMARY, ADMIN_LABEL_CLASS } from '@/components/admin/AdminUI';
 
 type ImageUploaderProps = {
   value: string;
@@ -49,23 +50,23 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
 
   return (
     <div>
-      {label && <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>}
+      {label && <label className={ADMIN_LABEL_CLASS}>{label}</label>}
       <div className="flex items-start gap-4">
-        <div className="w-24 h-24 rounded-2xl border border-gray-200 overflow-hidden flex-shrink-0 bg-gray-50 flex items-center justify-center">
+        <div className="w-24 h-24 rounded-2xl border border-slate-200/80 overflow-hidden flex-shrink-0 bg-[#f8faff] flex items-center justify-center">
           {previewUrl ? (
             <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" loading="lazy" />
           ) : (
-            <span className="text-gray-300 text-xs text-center px-2">No image</span>
+            <span className="text-slate-300 text-xs text-center px-2">No image</span>
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <label className="inline-flex items-center gap-1.5 bg-[#1F51C6] hover:bg-[#163FA3] text-white px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors">
+          <label className={ADMIN_BTN_PRIMARY}>
             {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
             {uploading ? 'Uploading...' : 'Upload'}
             <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
           </label>
           {value && (
-            <button onClick={() => onChange('')} className="text-xs text-red-500 hover:text-red-700 font-medium text-left">
+            <button type="button" onClick={() => onChange('')} className="text-xs text-red-500 hover:text-red-700 font-semibold text-left cursor-pointer">
               Remove image
             </button>
           )}

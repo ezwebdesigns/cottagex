@@ -5,6 +5,20 @@ import { Plus, Search, Star, ExternalLink, Pencil, X, Upload, Loader2, ChevronUp
 import { updateCottage } from '@/lib/actions/cottages';
 import { COTTAGE_CATEGORIES } from '@/lib/cottage-categories';
 import { normalizeProvinceFilter } from '@/lib/province-aliases.mjs';
+import {
+  ADMIN_BTN_ICON,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_PILL_INPUT_CLASS,
+  ADMIN_PILL_SELECT_CLASS,
+  ADMIN_SELECT_CLASS,
+  ADMIN_SUBCARD_CLASS,
+  AdminBadge,
+  AdminCard,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 import type { Cottage } from './page';
 
 const emptyForm = { property_token: '', name: '', slug: '', province: '', city: '', categories: [] as string[], priceCad: '', photo: '', source: 'VRBO', affiliateUrl: '', featured: false, hidden: false, available: true, availability_reason: null as string | null, absence_count: 0 };
@@ -286,294 +300,316 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
   };
 
   return (
-    <div>
-      {/* Summary */}
-      <div className="flex flex-wrap items-center gap-2 mb-4 text-xs">
-        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">{counts.total} total</span>
-        <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{counts.active} active</span>
-        <span className="px-2.5 py-1 rounded-full bg-red-50 text-red-700 font-semibold">{counts.inactive} inactive</span>
-        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">{counts.hidden} hidden</span>
-        <span className="ml-auto text-slate-400">{counts.featured} featured · {counts.standard} standard</span>
-      </div>
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Cottages"
+        description="Manage catalogue, availability and featured listings"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowDetails(v => !v)}
+              title="Toggle slug, category, price and source columns"
+              className={
+                showDetails
+                  ? 'inline-flex items-center justify-center gap-1.5 rounded-full bg-[#e8eeff] border border-[#0f51ec]/30 text-[#003cba] px-4 py-2 text-xs font-semibold transition cursor-pointer'
+                  : ADMIN_BTN_SECONDARY
+              }
+            >
+              <Settings2 className="w-3.5 h-3.5" /> Details
+            </button>
+            <button type="button" onClick={openAdd} className={ADMIN_BTN_PRIMARY}>
+              <Plus className="w-3.5 h-3.5" /> Add Cottage
+            </button>
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <AdminBadge tone="slate">{counts.total} total</AdminBadge>
+          <AdminBadge tone="green">{counts.active} active</AdminBadge>
+          <AdminBadge tone="red">{counts.inactive} inactive</AdminBadge>
+          <AdminBadge tone="slate">{counts.hidden} hidden</AdminBadge>
+          <span className="ml-auto text-[11px] text-slate-400 font-medium">
+            {counts.featured} featured · {counts.standard} standard
+          </span>
+        </div>
+      </AdminPageHeader>
 
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-5">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search cottages..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-          />
-        </div>
-        <select
-          value={filterFeatured}
-          onChange={(e) => setFilterFeatured(e.target.value)}
-          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-        >
-          <option value="all">All types</option>
-          <option value="featured">Featured ({counts.featured})</option>
-          <option value="standard">Standard ({counts.standard})</option>
-        </select>
-        <select
-          value={filterAvailability}
-          onChange={(e) => setFilterAvailability(e.target.value)}
-          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-        >
-          <option value="all">Any status</option>
-          <option value="active">Active ({counts.active})</option>
-          <option value="inactive">Inactive ({counts.inactive})</option>
-          <option value="hidden">Hidden ({counts.hidden})</option>
-        </select>
-        <select
-          value={filterProvince}
-          onChange={(e) => { setFilterProvince(e.target.value); setFilterDestination('all'); }}
-          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-        >
-          <option value="all">All Provinces ({cottages.length})</option>
-          {provinces.map(p => (
-            <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)} ({provinceCounts[p]})</option>
-          ))}
-        </select>
-        <select
-          value={filterDestination}
-          onChange={(e) => setFilterDestination(e.target.value)}
-          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-        >
-          <option value="all">All Destinations ({destinations.length})</option>
-          {destinations.map(d => (
-            <option key={d} value={d}>{d} ({destinationCounts[d]})</option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by category"
-          value={filterCategory}
-          onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
-        >
-          <option value="all">All Categories</option>
-          {COTTAGE_CATEGORIES.map(cat => (
-            <option key={cat.value} value={cat.value}>
-              {cat.label} ({categoryCounts.byCategory[cat.value] || 0})
-            </option>
-          ))}
-          <option value="none">None ({categoryCounts.none})</option>
-        </select>
-        <button
-          onClick={() => setShowDetails(v => !v)}
-          title="Toggle slug, category, price and source columns"
-          className={`flex items-center gap-2 px-3 py-2.5 rounded-full border text-sm font-medium transition-colors ${showDetails ? 'border-[#0f51ec] text-[#0f51ec] bg-blue-50' : 'border-slate-200 text-slate-500 bg-white hover:bg-slate-50'}`}
-        >
-          <Settings2 className="w-4 h-4" /> Details
-        </button>
-        <button type="button" onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors min-h-[44px]">
-          <Plus className="w-4 h-4" /> Add Cottage
-        </button>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-100 bg-white">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-slate-100 text-left">
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Photo</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Name</th>
-              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden md:table-cell">Slug</th>}
-              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Categories</th>}
-              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Price/night</th>}
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell cursor-pointer select-none" onClick={() => setSortProvince(sp => sp === 'asc' ? 'desc' : sp === 'desc' ? null : 'asc')}>
-                <span className="flex items-center gap-1">Province {sortProvince === 'asc' ? <ChevronUp className="w-3 h-3" /> : sortProvince === 'desc' ? <ChevronDown className="w-3 h-3" /> : null}</span>
-              </th>
-              {showDetails && <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Source</th>}
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Links</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Featured</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Visible</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">State</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageRows.map((c) => (
-              <tr key={c.property_token} className={`border-b border-slate-50 transition-colors ${c.is_hidden || c.available === false ? 'opacity-60 hover:opacity-80' : 'hover:bg-slate-50/50'}`}>
-                <td className="px-4 py-3">
-                  {c.thumbnail ? (
-                    <img src={c.thumbnail} alt={c.name || ''} className="w-10 h-10 rounded-xl object-cover" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-xl bg-slate-100" />
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[#191e3b]">{c.name}</span>
-                      {c.is_hidden && (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wide">Hidden</span>
-                      )}
-                    </div>
-                    {c.city && <p className="mt-0.5 text-xs text-slate-500">{c.city}</p>}
-                  </div>
-                </td>
-                {showDetails && (
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <code className="text-xs text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md">{c.slug}</code>
-                  </td>
-                )}
-                {showDetails && (
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="text-xs text-slate-600">
-                      {c.categories?.length ? c.categories.join(', ') : '—'}
-                    </span>
-                  </td>
-                )}
-                {showDetails && (
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="text-xs text-slate-600">
-                      {c.price_cad != null ? `$${c.price_cad} CAD` : '—'}
-                    </span>
-                  </td>
-                )}
-                <td className="px-4 py-3 hidden lg:table-cell">
-                  <span className="text-xs text-slate-600 capitalize">{c.province}</span>
-                </td>
-                {showDetails && (
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="px-2 py-0.5 rounded-full bg-[#77e1fb]/20 text-[#191e3b] text-xs font-semibold">{c.source}</span>
-                  </td>
-                )}
-                <td className="px-4 py-3 hidden lg:table-cell">
-                  {(() => {
-                    const links = otaLinksFor(c);
-                    if (!links.length) {
-                      return <span className="text-xs text-slate-300" title="No OTA link stored yet">—</span>;
-                    }
-                    return (
-                      <div className="flex items-center gap-2">
-                        {links.map((l, i) => (
-                          <span key={l.label} className="flex items-center gap-1">
-                            {i > 0 && <span className="text-slate-300">·</span>}
-                            <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-[#0f51ec] hover:underline text-xs flex items-center gap-0.5">
-                              {l.label} <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </td>
-                <td className="px-4 py-3">
-                  <button
-                    onClick={() => toggleFeatured(c)}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${c.is_featured ? 'bg-amber-100' : 'bg-slate-100'}`}
-                  >
-                    <Star className={`w-4 h-4 ${c.is_featured ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
-                  </button>
-                </td>
-                <td className="px-4 py-3">
-                  <button
-                    onClick={() => toggleHidden(c)}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${c.is_hidden ? 'bg-slate-200' : 'bg-slate-100'}`}
-                    title={c.is_hidden ? 'Show on website' : 'Hide from website'}
-                  >
-                    {c.is_hidden ? (
-                      <EyeOff className="w-4 h-4 text-slate-500" />
-                    ) : (
-                      <Eye className="w-4 h-4 text-slate-400" />
-                    )}
-                  </button>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${c.available === false ? 'bg-red-100 text-red-700' : c.is_hidden ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {c.available === false ? 'Inactive' : c.is_hidden ? 'Hidden' : 'Active'}
-                    </span>
-                    <button
-                      onClick={() => toggleAvailable(c)}
-                      title={c.available === false ? 'Reactivate cottage' : 'Deactivate cottage'}
-                      className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors"
-                    >
-                      <Power className={`w-3.5 h-3.5 ${c.available === false ? 'text-red-500' : 'text-slate-400'}`} />
-                    </button>
-                  </div>
-                  <div className="mt-1 text-[10px] text-slate-400" title={syncTitle(c)}>
-                    {c.last_synced ? `sync ${new Date(c.last_synced).toISOString().split('T')[0]}` : 'no sync'}
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => openEdit(c)} className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors">
-                      <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-slate-500">
-        <span>
-          {sorted.length === 0 ? 'No result' : `Showing ${start + 1}–${Math.min(start + pageSize, sorted.length)} of ${sorted.length}`}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={safePage === 1}
-            className="px-3 py-1.5 rounded-full border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
-          >
-            Prev
-          </button>
-          <span className="font-semibold text-[#191e3b]">{safePage} / {totalPages}</span>
-          <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={safePage === totalPages}
-            className="px-3 py-1.5 rounded-full border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
-          >
-            Next
-          </button>
+      <AdminCard className="!p-4">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search cottages..."
+              className={`${ADMIN_PILL_INPUT_CLASS} !pl-9`}
+            />
+          </div>
           <select
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            className="px-2 py-1.5 rounded-full border border-slate-200 bg-white"
+            value={filterFeatured}
+            onChange={(e) => setFilterFeatured(e.target.value)}
+            className={ADMIN_PILL_SELECT_CLASS}
           >
-            <option value={25}>25 / page</option>
-            <option value={50}>50 / page</option>
-            <option value={100}>100 / page</option>
+            <option value="all">All types</option>
+            <option value="featured">Featured ({counts.featured})</option>
+            <option value="standard">Standard ({counts.standard})</option>
+          </select>
+          <select
+            value={filterAvailability}
+            onChange={(e) => setFilterAvailability(e.target.value)}
+            className={ADMIN_PILL_SELECT_CLASS}
+          >
+            <option value="all">Any status</option>
+            <option value="active">Active ({counts.active})</option>
+            <option value="inactive">Inactive ({counts.inactive})</option>
+            <option value="hidden">Hidden ({counts.hidden})</option>
+          </select>
+          <select
+            value={filterProvince}
+            onChange={(e) => { setFilterProvince(e.target.value); setFilterDestination('all'); }}
+            className={ADMIN_PILL_SELECT_CLASS}
+          >
+            <option value="all">All Provinces ({cottages.length})</option>
+            {provinces.map(p => (
+              <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)} ({provinceCounts[p]})</option>
+            ))}
+          </select>
+          <select
+            value={filterDestination}
+            onChange={(e) => setFilterDestination(e.target.value)}
+            className={ADMIN_PILL_SELECT_CLASS}
+          >
+            <option value="all">All Destinations ({destinations.length})</option>
+            {destinations.map(d => (
+              <option key={d} value={d}>{d} ({destinationCounts[d]})</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by category"
+            value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value)}
+            className={ADMIN_PILL_SELECT_CLASS}
+          >
+            <option value="all">All Categories</option>
+            {COTTAGE_CATEGORIES.map(cat => (
+              <option key={cat.value} value={cat.value}>
+                {cat.label} ({categoryCounts.byCategory[cat.value] || 0})
+              </option>
+            ))}
+            <option value="none">None ({categoryCounts.none})</option>
           </select>
         </div>
-      </div>
+      </AdminCard>
+
+      {/* Table */}
+      <AdminCard noPadding>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-slate-100 bg-[#f8faff]/80 text-left">
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Photo</th>
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Name</th>
+                {showDetails && <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden md:table-cell">Slug</th>}
+                {showDetails && <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Categories</th>}
+                {showDetails && <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Price/night</th>}
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell cursor-pointer select-none" onClick={() => setSortProvince(sp => sp === 'asc' ? 'desc' : sp === 'desc' ? null : 'asc')}>
+                  <span className="flex items-center gap-1">Province {sortProvince === 'asc' ? <ChevronUp className="w-3 h-3" /> : sortProvince === 'desc' ? <ChevronDown className="w-3 h-3" /> : null}</span>
+                </th>
+                {showDetails && <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Source</th>}
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hidden lg:table-cell">Links</th>
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Featured</th>
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Visible</th>
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">State</th>
+                <th className="px-4 py-3.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.map((c) => (
+                <tr key={c.property_token} className={`border-b border-slate-100/80 last:border-b-0 transition-colors ${c.is_hidden || c.available === false ? 'opacity-60 hover:opacity-85 hover:bg-[#f7f9ff]' : 'hover:bg-[#f7f9ff]'}`}>
+                  <td className="px-4 py-3">
+                    {c.thumbnail ? (
+                      <img src={c.thumbnail} alt={c.name || ''} className="w-10 h-10 rounded-xl object-cover" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-slate-100" />
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-[#191e3b]">{c.name}</span>
+                        {c.is_hidden && <AdminBadge tone="slate">Hidden</AdminBadge>}
+                      </div>
+                      {c.city && <p className="mt-0.5 text-xs text-slate-400">{c.city}</p>}
+                    </div>
+                  </td>
+                  {showDetails && (
+                    <td className="px-4 py-3 hidden md:table-cell">
+                      <code className="text-xs text-slate-500 bg-[#f7f9ff] px-2.5 py-0.5 rounded-full">{c.slug}</code>
+                    </td>
+                  )}
+                  {showDetails && (
+                    <td className="px-4 py-3 hidden lg:table-cell">
+                      <span className="text-xs text-slate-600">
+                        {c.categories?.length ? c.categories.join(', ') : '—'}
+                      </span>
+                    </td>
+                  )}
+                  {showDetails && (
+                    <td className="px-4 py-3 hidden lg:table-cell">
+                      <span className="text-xs text-slate-600 tabular-nums">
+                        {c.price_cad != null ? `$${c.price_cad} CAD` : '—'}
+                      </span>
+                    </td>
+                  )}
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    <span className="text-xs text-slate-600 capitalize">{c.province}</span>
+                  </td>
+                  {showDetails && (
+                    <td className="px-4 py-3 hidden lg:table-cell">
+                      <AdminBadge tone="cyan">{c.source}</AdminBadge>
+                    </td>
+                  )}
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    {(() => {
+                      const links = otaLinksFor(c);
+                      if (!links.length) {
+                        return <span className="text-xs text-slate-300" title="No OTA link stored yet">—</span>;
+                      }
+                      return (
+                        <div className="flex items-center gap-2">
+                          {links.map((l, i) => (
+                            <span key={l.label} className="flex items-center gap-1">
+                              {i > 0 && <span className="text-slate-300">·</span>}
+                              <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-[#0f51ec] hover:underline text-xs flex items-center gap-0.5 font-medium">
+                                {l.label} <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleFeatured(c)}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${c.is_featured ? 'bg-amber-100' : 'bg-slate-100 hover:bg-slate-200'}`}
+                    >
+                      <Star className={`w-4 h-4 ${c.is_featured ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
+                    </button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleHidden(c)}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${c.is_hidden ? 'bg-slate-200' : 'bg-slate-100 hover:bg-slate-200'}`}
+                      title={c.is_hidden ? 'Show on website' : 'Hide from website'}
+                    >
+                      {c.is_hidden ? (
+                        <EyeOff className="w-4 h-4 text-slate-500" />
+                      ) : (
+                        <Eye className="w-4 h-4 text-slate-400" />
+                      )}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <AdminBadge tone={c.available === false ? 'red' : c.is_hidden ? 'slate' : 'green'}>
+                        {c.available === false ? 'Inactive' : c.is_hidden ? 'Hidden' : 'Active'}
+                      </AdminBadge>
+                      <button
+                        type="button"
+                        onClick={() => toggleAvailable(c)}
+                        title={c.available === false ? 'Reactivate cottage' : 'Deactivate cottage'}
+                        className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <Power className={`w-3.5 h-3.5 ${c.available === false ? 'text-red-500' : 'text-slate-400'}`} />
+                      </button>
+                    </div>
+                    <div className="mt-1 text-[10px] text-slate-400" title={syncTitle(c)}>
+                      {c.last_synced ? `sync ${new Date(c.last_synced).toISOString().split('T')[0]}` : 'no sync'}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-end gap-1">
+                      <button type="button" onClick={() => openEdit(c)} className={ADMIN_BTN_ICON} title="Edit cottage">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 bg-[#f8faff]/60 text-xs text-slate-500">
+          <span>
+            {sorted.length === 0 ? 'No result' : `Showing ${start + 1}–${Math.min(start + pageSize, sorted.length)} of ${sorted.length}`}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={safePage === 1}
+              className="px-3 py-1.5 rounded-full border border-slate-200/80 bg-white disabled:opacity-40 hover:bg-slate-50 font-medium cursor-pointer"
+            >
+              Prev
+            </button>
+            <span className="font-semibold text-[#191e3b] tabular-nums">{safePage} / {totalPages}</span>
+            <button
+              type="button"
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={safePage === totalPages}
+              className="px-3 py-1.5 rounded-full border border-slate-200/80 bg-white disabled:opacity-40 hover:bg-slate-50 font-medium cursor-pointer"
+            >
+              Next
+            </button>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="px-3 py-1.5 rounded-full border border-slate-200/80 bg-white text-xs font-medium text-[#191e3b]"
+            >
+              <option value={25}>25 / page</option>
+              <option value={50}>50 / page</option>
+              <option value={100}>100 / page</option>
+            </select>
+          </div>
+        </div>
+      </AdminCard>
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white rounded-t-[2rem]">
-              <h2 className="text-lg font-bold text-[#191e3b]">{form.property_token ? 'Edit Cottage' : 'Add Cottage'}</h2>
-              <button onClick={() => setShowModal(false)} className="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center">
-                <X className="w-5 h-5 text-[#191e3b]" />
+        <div className="fixed inset-0 z-50 bg-[#191e3b]/35 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-white/95 backdrop-blur-xl rounded-[28px] border border-white shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white/95 backdrop-blur rounded-t-[28px]">
+              <h2 className="text-[16px] font-semibold text-[#191e3b]">{form.property_token ? 'Edit Cottage' : 'Add Cottage'}</h2>
+              <button type="button" onClick={() => setShowModal(false)} className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+                <X className="w-4 h-4 text-[#191e3b]" />
               </button>
             </div>
             <form onSubmit={handleSave} className="p-6 space-y-4">
               {/* Photo */}
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Photo</label>
+                <label className={ADMIN_LABEL_CLASS}>Photo</label>
                 <div className="flex items-center gap-3">
                   {form.photo ? (
-                    <img src={form.photo} alt="" className="w-16 h-16 rounded-2xl object-cover" />
+                    <img src={form.photo} alt="" className="w-16 h-16 rounded-2xl object-cover border border-slate-100" />
                   ) : (
-                    <div className="w-16 h-16 rounded-2xl bg-slate-100" />
+                    <div className="w-16 h-16 rounded-2xl bg-[#f8faff] border border-slate-200/80" />
                   )}
                   <div className="flex flex-col items-start gap-2">
                     <button
                       type="button"
                       onClick={() => photoInputRef.current?.click()}
                       disabled={uploadingPhoto}
-                      className="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm flex items-center gap-2 disabled:opacity-50"
+                      className={ADMIN_BTN_SECONDARY}
                     >
-                      {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-slate-500" />}
+                      {uploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 text-slate-500" />}
                       {uploadingPhoto ? 'Uploading...' : form.photo ? 'Change image' : 'Upload image'}
                     </button>
                     <input
@@ -585,33 +621,33 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                       disabled={uploadingPhoto}
                     />
                     {form.photo && (
-                      <button type="button" onClick={() => setForm({ ...form, photo: '' })} className="text-xs text-red-600 hover:text-red-700">
+                      <button type="button" onClick={() => setForm({ ...form, photo: '' })} className="text-xs text-red-600 hover:text-red-700 font-medium">
                         Remove image
                       </button>
                     )}
                   </div>
                 </div>
-                {uploadError && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError}</p>}
+                {uploadError && <p role="alert" className="mt-2 text-xs text-red-600">{uploadError}</p>}
               </div>
               {/* Name + Destination */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Name</label>
+                  <label className={ADMIN_LABEL_CLASS}>Name</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Destination</label>
+                  <label className={ADMIN_LABEL_CLASS}>Destination</label>
                   <select
                     required
                     value={form.slug}
                     onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_SELECT_CLASS}
                   >
                     <option value="">Select an existing destination</option>
                     {formDestinations.map(destination => (
@@ -621,38 +657,38 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                     ))}
                   </select>
                   {formDestinations.length === 0 && (
-                    <p className="mt-1 text-xs text-amber-700">No existing destination for this province. Create the destination first.</p>
+                    <p className="mt-1 text-[11px] text-amber-700">No existing destination for this province. Create the destination first.</p>
                   )}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">City</label>
+                  <label className={ADMIN_LABEL_CLASS}>City</label>
                   <input
                     type="text"
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     placeholder="e.g. Sylvan Lake"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Province</label>
+                  <label className={ADMIN_LABEL_CLASS}>Province</label>
                   <input
                     type="text"
                     required
                     value={form.province}
                     onChange={(e) => setForm({ ...form, province: e.target.value, slug: '' })}
                     placeholder="e.g. Alberta"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Categories</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl border border-slate-200 p-3">
+                <label className={ADMIN_LABEL_CLASS}>Categories</label>
+                <div className={`grid grid-cols-2 sm:grid-cols-3 gap-2 ${ADMIN_SUBCARD_CLASS}`}>
                   {COTTAGE_CATEGORIES.map(category => (
-                    <label key={category.value} className="flex items-center gap-2 text-sm text-slate-700">
+                    <label key={category.value} className="flex items-center gap-2 text-xs font-medium text-[#191e3b] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={form.categories.includes(category.value)}
@@ -668,10 +704,10 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                     </label>
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Select all that apply; these categories can be used in cottage shortcodes.</p>
+                <p className="mt-1 text-[11px] text-slate-400">Select all that apply; these categories can be used in cottage shortcodes.</p>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600 mb-1 block">Price per night (CAD)</label>
+                <label className={ADMIN_LABEL_CLASS}>Price per night (CAD)</label>
                 <input
                   type="number"
                   min="0"
@@ -679,17 +715,17 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   value={form.priceCad}
                   onChange={(e) => setForm({ ...form, priceCad: e.target.value })}
                   placeholder="e.g. 558"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                  className={ADMIN_INPUT_CLASS}
                 />
               </div>
               {/* Source + Affiliate URL */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Source</label>
+                  <label className={ADMIN_LABEL_CLASS}>Source</label>
                   <select
                     value={form.source}
                     onChange={(e) => setForm({ ...form, source: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_SELECT_CLASS}
                   >
                     <option>VRBO</option>
                     <option>Booking.com</option>
@@ -698,38 +734,38 @@ export function CottageTable({ cottages: initial }: { cottages: Cottage[] }) {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-slate-600 mb-1 block">Affiliate URL</label>
+                  <label className={ADMIN_LABEL_CLASS}>Affiliate URL</label>
                   <input
                     type="url"
                     value={form.affiliateUrl}
                     onChange={(e) => setForm({ ...form, affiliateUrl: e.target.value })}
                     placeholder="https://..."
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                    className={ADMIN_INPUT_CLASS}
                   />
                 </div>
               </div>
               {/* Toggles */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="w-4 h-4 rounded accent-[#0f51ec]" />
-                  <span className="text-sm text-[#191e3b]">Featured cottage</span>
+                  <span className="text-xs font-medium text-[#191e3b]">Featured cottage</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={form.available} onChange={(e) => setForm({ ...form, available: e.target.checked })} className="w-4 h-4 rounded accent-[#0f51ec]" />
-                  <span className="text-sm text-[#191e3b]">Available on website</span>
+                  <span className="text-xs font-medium text-[#191e3b]">Available</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={form.hidden} onChange={(e) => setForm({ ...form, hidden: e.target.checked })} className="w-4 h-4 rounded accent-[#0f51ec]" />
-                  <span className="text-sm text-[#191e3b]">Hide from website</span>
+                  <span className="text-xs font-medium text-[#191e3b]">Hide</span>
                 </label>
               </div>
               {/* Actions */}
-              {saveError && <p role="alert" className="text-sm text-red-600">{saveError}</p>}
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-[#191e3b] hover:bg-slate-50 transition-colors">
+              {saveError && <p role="alert" className="text-xs text-red-600 bg-[#FDECEA] rounded-full px-3.5 py-2">{saveError}</p>}
+              <div className="flex gap-2.5 pt-2">
+                <button type="button" onClick={() => setShowModal(false)} className={`${ADMIN_BTN_SECONDARY} flex-1 py-2.5`}>
                   Cancel
                 </button>
-                <button type="submit" disabled={saving === (form.property_token || 'new') || uploadingPhoto} className="flex-1 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors disabled:opacity-50">
+                <button type="submit" disabled={saving === (form.property_token || 'new') || uploadingPhoto} className={`${ADMIN_BTN_PRIMARY} flex-1 py-2.5`}>
                   {saving === (form.property_token || 'new') ? 'Saving...' : form.property_token ? 'Save Changes' : 'Add Cottage'}
                 </button>
               </div>

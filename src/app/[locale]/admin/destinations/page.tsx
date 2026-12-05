@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Plus, Edit, Trash2, Eye, Copy } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Copy, MapPin } from 'lucide-react';
+import {
+  ADMIN_BTN_ICON,
+  ADMIN_BTN_ICON_DANGER,
+  ADMIN_BTN_PRIMARY,
+  AdminBadge,
+  AdminCard,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 export default function AdminDestinationsPage() {
   const router = useRouter();
@@ -40,56 +49,110 @@ export default function AdminDestinationsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-6 md:p-10">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[#191e3b]">Destinations</h1>
-        <button onClick={() => router.push(`/${locale}/admin/destinations/new`)} className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5">
-          <Plus className="w-4 h-4" /> Create New Destination
-        </button>
-      </div>
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Destinations"
+        description="Manage cottage-country destination landing pages"
+        badge={<AdminBadge tone="blue">{destinations.length} destinations</AdminBadge>}
+        actions={
+          <button
+            type="button"
+            onClick={() => router.push(`/${locale}/admin/destinations/new`)}
+            className={ADMIN_BTN_PRIMARY}
+          >
+            <Plus className="w-3.5 h-3.5" /> Create New Destination
+          </button>
+        }
+      />
+
+      <AdminCard noPadding>
         {destinations.length === 0 ? (
-          <p className="p-6 text-slate-500 text-sm">No destinations yet.</p>
+          <AdminEmptyState
+            icon={<MapPin className="w-6 h-6" />}
+            title="No destinations yet"
+            description="Create your first cottage-country landing page."
+            action={
+              <button
+                type="button"
+                onClick={() => router.push(`/${locale}/admin/destinations/new`)}
+                className={ADMIN_BTN_PRIMARY}
+              >
+                <Plus className="w-3.5 h-3.5" /> Create New Destination
+              </button>
+            }
+          />
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 font-medium">
-                <th className="px-5 py-3">Title</th>
-                <th className="px-5 py-3">Lang</th>
-                <th className="px-5 py-3">Slug</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {destinations.map((dest) => (
-                <tr key={dest.id} className="border-b border-slate-100 hover:bg-slate-50">
-                  <td className="px-5 py-4 font-medium text-[#191e3b]">{dest.title}</td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${dest.locale === 'fr' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {dest.locale?.toUpperCase() || 'EN'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-slate-500 text-xs font-mono">{dest.slug}</td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${dest.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                      {dest.isPublished ? 'Published' : 'Draft'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => window.open(`/${locale}/cottage-country/${dest.slug}?preview=true`, '_blank')} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Eye className="w-4 h-4 text-slate-400" /></button>
-                      <button onClick={() => router.push(`/${locale}/admin/destinations/${dest.id}/edit`)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Edit className="w-4 h-4 text-slate-500" /></button>
-                      <button onClick={() => duplicate(dest.id, dest.slug)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors" title="Duplicate"><Copy className="w-4 h-4 text-slate-400" /></button>
-                      <button onClick={() => remove(dest.id)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Trash2 className="w-4 h-4 text-red-400" /></button>
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-[#f8faff]/80 text-left text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                  <th className="px-5 py-3.5">Title</th>
+                  <th className="px-5 py-3.5">Lang</th>
+                  <th className="px-5 py-3.5">Slug</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {destinations.map((dest) => (
+                  <tr key={dest.id} className="border-b border-slate-100/80 last:border-b-0 hover:bg-[#f7f9ff] transition-colors">
+                    <td className="px-5 py-3.5 font-medium text-[#191e3b]">{dest.title}</td>
+                    <td className="px-5 py-3.5">
+                      <AdminBadge tone={dest.locale === 'fr' ? 'purple' : 'blue'}>
+                        {dest.locale?.toUpperCase() || 'EN'}
+                      </AdminBadge>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <code className="text-xs text-slate-500 bg-[#f7f9ff] px-2.5 py-0.5 rounded-full font-mono">{dest.slug}</code>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <AdminBadge tone={dest.isPublished ? 'green' : 'slate'}>
+                        {dest.isPublished ? 'Published' : 'Draft'}
+                      </AdminBadge>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => window.open(`/${locale}/cottage-country/${dest.slug}?preview=true`, '_blank')}
+                          className={ADMIN_BTN_ICON}
+                          title="Preview"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/${locale}/admin/destinations/${dest.id}/edit`)}
+                          className={ADMIN_BTN_ICON}
+                          title="Edit"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => duplicate(dest.id, dest.slug)}
+                          className={ADMIN_BTN_ICON}
+                          title="Duplicate"
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => remove(dest.id)}
+                          className={ADMIN_BTN_ICON_DANGER}
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </AdminCard>
     </div>
   );
 }

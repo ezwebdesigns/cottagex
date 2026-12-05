@@ -2,15 +2,27 @@
 
 import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Plus, X } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import TiptapEditor from '@/components/admin/TiptapEditor';
+import {
+  ADMIN_BTN_ICON_DANGER,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_SUBCARD_CLASS,
+  ADMIN_TEXTAREA_CLASS,
+  AdminCard,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 type FAQ = { question: string; answer: string };
 
 const toSlug = (s: string) => s.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 export default function NewPagePage() {
-  const router = useRouter(); const locale = useParams()?.locale as string;
+  const router = useRouter();
+  const locale = useParams()?.locale as string;
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [content, setContent] = useState('');
@@ -33,121 +45,204 @@ export default function NewPagePage() {
       const res = await fetch('/api/admin/pages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, slug, content, template: 'standard', seoTitle, metaDescription, featuredImage, ctaTitle, ctaDescription, ctaButton, ctaLink, faq, isPublished })
+        body: JSON.stringify({ title, slug, content, template: 'standard', seoTitle, metaDescription, featuredImage, ctaTitle, ctaDescription, ctaButton, ctaLink, faq, isPublished }),
       });
       if (res.ok) router.push(`/${locale}/admin/pages`);
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 md:p-10">
-      <h1 className="text-2xl font-bold text-[#191e3b] mb-6">Create Page</h1>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-            <input value={title} onChange={e => { setTitle(e.target.value); if (!slug) setSlug(toSlug(e.target.value)); }} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" placeholder="Page title" required />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Slug</label>
-            <div className="flex gap-2">
-              <input value={slug} onChange={e => setSlug(e.target.value)} className="flex-1 border border-gray-300 rounded-full px-4 py-2.5 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" placeholder="page-slug" />
-              <button type="button" onClick={() => setSlug(toSlug(title))} className="text-xs text-[#0f51ec] hover:underline whitespace-nowrap" title="Generate from title">Auto</button>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Featured Image</label>
-            <div className="flex items-center gap-3">
-              {featuredImage && <img src={featuredImage} alt="" className="w-16 h-16 rounded-full object-cover border" loading="lazy" />}
-              <label className="cursor-pointer text-sm text-[#0f51ec] hover:underline">
-                {featuredImage ? 'Change' : 'Upload Image'}
-                <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-                  const file = e.target.files?.[0]; if (!file) return;
-                  const fd = new FormData(); fd.append('file', file);
-                  const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-                  if (res.ok) { const d = await res.json(); setFeaturedImage(d.url); }
-                }} />
-              </label>
-              {featuredImage && <button type="button" onClick={() => setFeaturedImage('')} className="text-xs text-red-500">Remove</button>}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Content</label>
-            <TiptapEditor content={content} onChange={setContent} />
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <AdminPageHeader
+        title="Create Page"
+        description="Build a new static or standard CMS page"
+        backHref={`/${locale}/admin/pages`}
+        backLabel="Back to Pages"
+        actions={
+          <>
+            <button type="button" onClick={() => router.back()} className={ADMIN_BTN_SECONDARY}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={ADMIN_BTN_PRIMARY}>
+              {saving ? 'Saving...' : isPublished ? 'Publish Page' : 'Save as Draft'}
+            </button>
+          </>
+        }
+      />
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-[#191e3b]">SEO</h2>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">SEO Title</label>
-            <input value={seoTitle} onChange={e => setSeoTitle(e.target.value)} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" placeholder="SEO title" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Meta Description</label>
-            <textarea value={metaDescription} onChange={e => setMetaDescription(e.target.value)} className="w-full border border-gray-300 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec] h-20" placeholder="Meta description" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-[#191e3b]">FAQ</h2>
-          {faq.map((item, i) => (
-            <div key={i} className="flex items-start gap-2">
-              <div className="flex-1 space-y-2">
-                <input value={item.question} onChange={e => { const f = [...faq]; f[i] = { ...f[i], question: e.target.value }; setFaq(f); }} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" placeholder="Question" />
-                <textarea value={item.answer} onChange={e => { const f = [...faq]; f[i] = { ...f[i], answer: e.target.value }; setFaq(f); }} className="w-full border border-gray-300 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec] h-16" placeholder="Answer" />
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 items-start">
+        {/* Left Column */}
+        <div className="space-y-4 min-w-0">
+          <AdminCard title="Page Content" subtitle="Title, URL slug and rich body content">
+            <div className="space-y-4">
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Title</label>
+                <input
+                  value={title}
+                  onChange={e => { setTitle(e.target.value); if (!slug) setSlug(toSlug(e.target.value)); }}
+                  className={ADMIN_INPUT_CLASS}
+                  placeholder="Page title"
+                  required
+                />
               </div>
-              <button type="button" onClick={() => setFaq(faq.filter((_, j) => j !== i))} className="mt-2 text-red-500"><X className="w-4 h-4" /></button>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Slug</label>
+                <div className="flex gap-2 items-center">
+                  <input
+                    value={slug}
+                    onChange={e => setSlug(e.target.value)}
+                    className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}
+                    placeholder="page-slug"
+                  />
+                  <button type="button" onClick={() => setSlug(toSlug(title))} className={ADMIN_BTN_SECONDARY} title="Generate from title">
+                    Auto
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Content</label>
+                <TiptapEditor content={content} onChange={setContent} />
+              </div>
             </div>
-          ))}
-          <button type="button" onClick={() => setFaq([...faq, { question: '', answer: '' }])} className="text-sm text-[#0f51ec] hover:underline flex items-center gap-1"><Plus className="w-3 h-3" /> Add FAQ</button>
+          </AdminCard>
+
+          <AdminCard title="FAQ" subtitle="Questions & answers displayed on the page">
+            <div className="space-y-3">
+              {faq.map((item, i) => (
+                <div key={i} className={`${ADMIN_SUBCARD_CLASS} space-y-2.5`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Question {i + 1}</span>
+                    <button type="button" onClick={() => setFaq(faq.filter((_, j) => j !== i))} className={ADMIN_BTN_ICON_DANGER} title="Remove FAQ">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    value={item.question}
+                    onChange={e => { const f = [...faq]; f[i] = { ...f[i], question: e.target.value }; setFaq(f); }}
+                    className={ADMIN_INPUT_CLASS}
+                    placeholder="Question"
+                  />
+                  <textarea
+                    value={item.answer}
+                    onChange={e => { const f = [...faq]; f[i] = { ...f[i], answer: e.target.value }; setFaq(f); }}
+                    rows={2}
+                    className={ADMIN_TEXTAREA_CLASS}
+                    placeholder="Answer"
+                  />
+                </div>
+              ))}
+              <button type="button" onClick={() => setFaq([...faq, { question: '', answer: '' }])} className={ADMIN_BTN_SECONDARY}>
+                <Plus className="w-3.5 h-3.5" /> Add FAQ
+              </button>
+            </div>
+          </AdminCard>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-[#191e3b]">CTA</h2>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-            <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-            <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} className="w-full border border-gray-300 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec] h-20" />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Button Text</label>
-              <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" />
+        {/* Right Sticky Column */}
+        <div className="space-y-4 xl:sticky xl:top-4">
+          <AdminCard title="Publishing" subtitle="Visibility and save actions">
+            <div className="space-y-4">
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Status</label>
+                <div className="grid grid-cols-2 gap-1 rounded-full bg-[#f3f2ff] p-1 border border-slate-200/70">
+                  <button
+                    type="button"
+                    onClick={() => setIsPublished(false)}
+                    className={`py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${!isPublished ? 'bg-[#003cba] text-white shadow-xs' : 'text-slate-500 hover:text-[#191e3b]'}`}
+                  >
+                    Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPublished(true)}
+                    className={`py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${isPublished ? 'bg-[#003cba] text-white shadow-xs' : 'text-slate-500 hover:text-[#191e3b]'}`}
+                  >
+                    Published
+                  </button>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => router.back()} className={`${ADMIN_BTN_SECONDARY} flex-1`}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className={`${ADMIN_BTN_PRIMARY} flex-1`}>
+                  {saving ? 'Saving...' : isPublished ? 'Publish Page' : 'Save Draft'}
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Link</label>
-              <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className="w-full border border-gray-300 rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]" />
-            </div>
-          </div>
-        </div>
+          </AdminCard>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-6">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">Status</span>
-            <div className="flex items-center gap-4">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="radio" name="status" checked={!isPublished} onChange={() => setIsPublished(false)} className="accent-[#0f51ec]" />
-                <span className="text-sm text-slate-600">Draft</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="radio" name="status" checked={isPublished} onChange={() => setIsPublished(true)} className="accent-[#0f51ec]" />
-                <span className="text-sm text-slate-600">Published</span>
-              </label>
+          <AdminCard title="Featured Image" subtitle="Cover visual for the page">
+            <div className="space-y-3">
+              {featuredImage ? (
+                <img src={featuredImage} alt="" className="w-full aspect-[16/10] rounded-2xl object-cover border border-slate-100" loading="lazy" />
+              ) : (
+                <div className="w-full aspect-[16/10] rounded-2xl bg-[#f8faff] border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-400">
+                  No cover image
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <label className={ADMIN_BTN_SECONDARY}>
+                  <Upload className="w-3.5 h-3.5" />
+                  {featuredImage ? 'Change' : 'Upload Image'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      const fd = new FormData(); fd.append('file', file);
+                      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+                      if (res.ok) { const d = await res.json(); setFeaturedImage(d.url); }
+                    }}
+                  />
+                </label>
+                {featuredImage && (
+                  <button type="button" onClick={() => setFeaturedImage('')} className="text-xs font-semibold text-red-500 hover:text-red-700 px-2 py-1 cursor-pointer">
+                    Remove
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
+          </AdminCard>
 
-        <div className="flex justify-end gap-3">
-          <button type="button" onClick={() => router.back()} className="px-4 py-2 border border-gray-300 rounded-full text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button type="submit" disabled={saving} className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-5 py-2 rounded-full text-sm font-semibold disabled:opacity-60">
-            {saving ? 'Saving...' : isPublished ? 'Publish Page' : 'Save as Draft'}
-          </button>
+          <AdminCard title="SEO" subtitle="Search engine title and description">
+            <div className="space-y-3">
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>SEO Title</label>
+                <input value={seoTitle} onChange={e => setSeoTitle(e.target.value)} className={ADMIN_INPUT_CLASS} placeholder="SEO title" />
+              </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Meta Description</label>
+                <textarea value={metaDescription} onChange={e => setMetaDescription(e.target.value)} rows={3} className={ADMIN_TEXTAREA_CLASS} placeholder="Meta description" />
+              </div>
+            </div>
+          </AdminCard>
+
+          <AdminCard title="CTA" subtitle="Call-to-action section">
+            <div className="space-y-3">
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Title</label>
+                <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Description</label>
+                <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} rows={2} className={ADMIN_TEXTAREA_CLASS} />
+              </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Button Text</label>
+                <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Link</label>
+                <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              </div>
+            </div>
+          </AdminCard>
         </div>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 }

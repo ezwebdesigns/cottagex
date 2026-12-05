@@ -1,7 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Upload, Trash2 } from 'lucide-react';
+import { Upload, Trash2, Image as ImageIcon } from 'lucide-react';
+import {
+  ADMIN_BTN_PRIMARY,
+  AdminBadge,
+  AdminCard,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 export default function AdminLibraryPage() {
   const [images, setImages] = useState<{ id: string; name: string; url: string }[]>([]);
@@ -35,33 +42,46 @@ export default function AdminLibraryPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-6 md:p-10 animate-in fade-in duration-200">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[#191e3b]">Media Library</h1>
-        <label className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
-          <Upload className="w-4 h-4" /> {uploading ? 'Uploading...' : 'Upload Image'}
-          <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
-        </label>
-      </div>
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Media Library"
+        description="Upload and manage shared images across pages and articles"
+        badge={<AdminBadge tone="blue">{images.length} files</AdminBadge>}
+        actions={
+          <label className={ADMIN_BTN_PRIMARY}>
+            <Upload className="w-3.5 h-3.5" /> {uploading ? 'Uploading...' : 'Upload Image'}
+            <input type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+          </label>
+        }
+      />
 
-      <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
-        {images.map((img) => (
-          <div key={img.id} className="relative group aspect-square rounded-2xl overflow-hidden border border-slate-200">
-            <img src={img.url} alt={img.name} className="w-full h-full object-cover" loading="lazy" />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
-              <button onClick={() => remove(img.id)} className="p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
+      <AdminCard>
+        {images.length === 0 ? (
+          <AdminEmptyState
+            icon={<ImageIcon className="w-6 h-6" />}
+            title="No images yet"
+            description="Upload your first image to get started."
+          />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3.5">
+            {images.map((img) => (
+              <div key={img.id} className="relative group aspect-square rounded-2xl overflow-hidden border border-slate-100 bg-[#f8faff]">
+                <img src={img.url} alt={img.name} className="w-full h-full object-cover" loading="lazy" />
+                <div className="absolute inset-0 bg-[#191e3b]/0 group-hover:bg-[#191e3b]/40 transition-colors flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => remove(img.id)}
+                    className="w-9 h-9 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-md cursor-pointer"
+                    title="Delete image"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      {images.length === 0 && (
-        <div className="text-center py-16 text-slate-400">
-          <p className="text-lg font-medium mb-2">No images yet</p>
-          <p className="text-sm">Upload your first image to get started.</p>
-        </div>
-      )}
+        )}
+      </AdminCard>
     </div>
   );
 }

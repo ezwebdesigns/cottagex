@@ -2,7 +2,16 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Plus, Edit, Trash2, Eye, Languages, Loader2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Languages, Loader2, FileText } from 'lucide-react';
+import {
+  ADMIN_BTN_ICON,
+  ADMIN_BTN_ICON_DANGER,
+  ADMIN_BTN_PRIMARY,
+  AdminBadge,
+  AdminCard,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 interface Page {
   id: string;
@@ -151,71 +160,125 @@ export default function AdminPagesPage() {
   const filtered = pages.filter(p => localeFilter === 'all' || p.locale === localeFilter);
 
   return (
-    <div className="max-w-5xl mx-auto p-6 md:p-10">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[#191e3b]">Pages</h1>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center bg-slate-100 rounded-xl p-1">
-            {(['all', 'en', 'fr'] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLocaleFilter(l)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-all ${
-                  localeFilter === l ? 'bg-white text-[#191e3b] shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >{l === 'all' ? 'All' : l.toUpperCase()}</button>
-            ))}
-          </div>
-          <button onClick={() => router.push(`/${locale}/admin/pages/new`)} className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5">
-            <Plus className="w-4 h-4" /> Create New Page
-          </button>
-        </div>
-      </div>
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        {pages.length === 0 ? (
-          <p className="p-6 text-slate-500 text-sm">No pages yet.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-slate-500 font-medium">
-                <th className="px-5 py-3">Title</th>
-                <th className="px-5 py-3">Lang</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((page) => (
-                <tr key={page.id} className="border-b border-slate-100 hover:bg-slate-50">
-                  <td className="px-5 py-4 font-medium text-[#191e3b]">{page.title}</td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${page.locale === 'fr' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {page.locale?.toUpperCase() || 'EN'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${page.isPublished ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                      {page.isPublished ? 'Published' : 'Draft'}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => window.open(`/${locale}/${page.slug}?preview=true`, '_blank')} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Eye className="w-4 h-4 text-slate-400" /></button>
-                      <button onClick={() => router.push(`/${locale}/admin/pages/${page.id}/edit`)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Edit className="w-4 h-4 text-slate-500" /></button>
-                      {(page.locale === 'en' || !page.locale) && !page.translationOf && (
-                        <button onClick={() => translatePage(page)} disabled={translatingId === page.id} className="p-1.5 hover:bg-purple-50 rounded-lg transition-colors" title="Translate to FR">
-                          {translatingId === page.id ? <Loader2 className="w-4 h-4 text-purple-500 animate-spin" /> : <Languages className="w-4 h-4 text-purple-500" />}
-                        </button>
-                      )}
-                      <button onClick={() => remove(page.id)} className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors"><Trash2 className="w-4 h-4 text-red-400" /></button>
-                    </div>
-                  </td>
-                </tr>
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Pages"
+        description="Manage static and standard pages"
+        badge={<AdminBadge tone="blue">{filtered.length} pages</AdminBadge>}
+        actions={
+          <>
+            <div className="flex items-center rounded-full bg-[#f3f2ff] p-1 border border-slate-200/70">
+              {(['all', 'en', 'fr'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLocaleFilter(l)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                    localeFilter === l ? 'bg-[#003cba] text-white shadow-xs' : 'text-slate-500 hover:text-[#191e3b]'
+                  }`}
+                >
+                  {l === 'all' ? 'All' : l.toUpperCase()}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push(`/${locale}/admin/pages/new`)}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Plus className="w-3.5 h-3.5" /> Create New Page
+            </button>
+          </>
+        }
+      />
+
+      <AdminCard noPadding>
+        {filtered.length === 0 ? (
+          <AdminEmptyState
+            icon={<FileText className="w-6 h-6" />}
+            title="No pages yet"
+            description="Create your first static or editorial page."
+            action={
+              <button
+                type="button"
+                onClick={() => router.push(`/${locale}/admin/pages/new`)}
+                className={ADMIN_BTN_PRIMARY}
+              >
+                <Plus className="w-3.5 h-3.5" /> Create New Page
+              </button>
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-[#f8faff]/80 text-left text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                  <th className="px-5 py-3.5">Title</th>
+                  <th className="px-5 py-3.5">Lang</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((page) => (
+                  <tr key={page.id} className="border-b border-slate-100/80 last:border-b-0 hover:bg-[#f7f9ff] transition-colors">
+                    <td className="px-5 py-3.5 font-medium text-[#191e3b]">{page.title}</td>
+                    <td className="px-5 py-3.5">
+                      <AdminBadge tone={page.locale === 'fr' ? 'purple' : 'blue'}>
+                        {page.locale?.toUpperCase() || 'EN'}
+                      </AdminBadge>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <AdminBadge tone={page.isPublished ? 'green' : 'slate'}>
+                        {page.isPublished ? 'Published' : 'Draft'}
+                      </AdminBadge>
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => window.open(`/${locale}/${page.slug}?preview=true`, '_blank')}
+                          className={ADMIN_BTN_ICON}
+                          title="Preview"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/${locale}/admin/pages/${page.id}/edit`)}
+                          className={ADMIN_BTN_ICON}
+                          title="Edit"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        {(page.locale === 'en' || !page.locale) && !page.translationOf && (
+                          <button
+                            type="button"
+                            onClick={() => translatePage(page)}
+                            disabled={translatingId === page.id}
+                            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-purple-600 hover:bg-purple-50 transition disabled:opacity-50 cursor-pointer"
+                            title="Translate to FR"
+                          >
+                            {translatingId === page.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Languages className="w-4 h-4" />}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => remove(page.id)}
+                          className={ADMIN_BTN_ICON_DANGER}
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </AdminCard>
     </div>
   );
 }

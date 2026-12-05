@@ -3,6 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Plus, Search, Pencil, Trash2, Eye, FileText, Copy, Languages, Loader2 } from 'lucide-react';
+import {
+  ADMIN_BTN_ICON,
+  ADMIN_BTN_ICON_DANGER,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_PILL_INPUT_CLASS,
+  AdminBadge,
+  AdminCard,
+  AdminEmptyState,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 type Post = {
   id: string;
@@ -156,106 +166,122 @@ export default function AdminArticlesPage() {
   const filtered = posts.filter(a => a.title?.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div className="p-6 sm:p-8 lg:p-10">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-[#191e3b]">Articles</h1>
-        <p className="text-sm text-slate-400 mt-1">Manage your travel guides and blog posts</p>
-      </div>
-
-      {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Articles"
+        description="Manage your travel guides and blog posts"
+        badge={<AdminBadge tone="blue">{filtered.length} articles</AdminBadge>}
+        actions={
+          <button
+            type="button"
+            onClick={() => router.push(`/${locale}/admin/articles/new`)}
+            className={ADMIN_BTN_PRIMARY}
+          >
+            <Plus className="w-3.5 h-3.5" /> New Article
+          </button>
+        }
+      >
+        <div className="relative max-w-md">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search articles..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+            className={`${ADMIN_PILL_INPUT_CLASS} !pl-9`}
           />
         </div>
-        <button
-          onClick={() => router.push(`/${locale}/admin/articles/new`)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0f51ec] text-white text-sm font-semibold hover:bg-[#0d44c9] transition-colors min-h-[44px]"
-        >
-          <Plus className="w-4 h-4" /> New Article
-        </button>
-      </div>
+      </AdminPageHeader>
 
       {/* Card grid */}
       {filtered.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mx-auto mb-4">
-            <FileText className="w-8 h-8 text-slate-300" />
-          </div>
-          <p className="text-sm font-semibold text-[#191e3b]">No articles yet</p>
-          <p className="text-xs text-slate-400 mt-1">Create your first article to get started</p>
-        </div>
+        <AdminCard>
+          <AdminEmptyState
+            icon={<FileText className="w-6 h-6" />}
+            title="No articles yet"
+            description="Create your first article to get started"
+            action={
+              <button
+                type="button"
+                onClick={() => router.push(`/${locale}/admin/articles/new`)}
+                className={ADMIN_BTN_PRIMARY}
+              >
+                <Plus className="w-3.5 h-3.5" /> New Article
+              </button>
+            }
+          />
+        </AdminCard>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((a) => (
-            <div key={a.id} className="p-5 rounded-2xl bg-white border border-slate-100 hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between mb-3">
-                <span className="px-2 py-0.5 rounded-full bg-[#77e1fb]/20 text-[#191e3b] text-xs font-semibold">
-                  {a.category || 'Uncategorized'}
-                </span>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${a.isPublished ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
-                  {a.isPublished ? 'Published' : 'Draft'}
-                </span>
+            <div key={a.id} className="bg-white/90 backdrop-blur-md p-4 rounded-[24px] border border-white shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <AdminBadge tone="cyan">{a.category || 'Uncategorized'}</AdminBadge>
+                  <AdminBadge tone={a.isPublished ? 'green' : 'amber'}>
+                    {a.isPublished ? 'Published' : 'Draft'}
+                  </AdminBadge>
+                </div>
+                <div className="w-full h-36 rounded-2xl bg-[#f8faff] overflow-hidden mb-3 border border-slate-100/80">
+                  {a.featuredImage ? (
+                    <img src={a.featuredImage} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <FileText className="w-7 h-7 text-slate-300" />
+                    </div>
+                  )}
+                </div>
+                <h3 className="font-semibold text-[#191e3b] text-sm leading-snug mb-1.5 line-clamp-2">{a.title}</h3>
+                <p className="text-[11px] text-slate-400 mb-4">{a.author ? `by ${a.author}` : ''}{a.date ? ` · ${a.date}` : ''}</p>
               </div>
-              <div className="w-full h-32 rounded-xl bg-slate-50 overflow-hidden mb-3">
-                {a.featuredImage ? (
-                  <img src={a.featuredImage} alt="" className="w-full h-full object-cover" loading="lazy" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <FileText className="w-8 h-8 text-slate-300" />
-                  </div>
-                )}
-              </div>
-              <h3 className="font-bold text-[#191e3b] text-sm leading-tight mb-2">{a.title}</h3>
-              <p className="text-xs text-slate-400 mb-4">{a.author ? `by ${a.author}` : ''}{a.date ? ` · ${a.date}` : ''}</p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 pt-3 border-t border-slate-100">
                 {a.slug && (
                   <a
                     href={`/${locale}/guides/${a.slug}?preview=true`}
                     target="_blank"
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#191e3b] transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-full bg-[#f7f9ff] hover:bg-[#eef4ff] text-xs font-semibold text-[#191e3b] hover:text-[#0f51ec] transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" /> Preview
                   </a>
                 )}
                 {!a.translationOf && (a.locale === 'en' || !a.locale) && (
                   <button
+                    type="button"
                     onClick={() => translateArticle(a)}
                     disabled={translatingId === Number(a.id)}
-                    className="w-9 h-9 rounded-full hover:bg-purple-50 flex items-center justify-center transition-colors"
+                    className="w-8 h-8 rounded-full inline-flex items-center justify-center text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
                     title="Translate to FR"
                   >
                     {translatingId === Number(a.id) ? (
-                      <Loader2 className="w-3.5 h-3.5 text-purple-500 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Languages className="w-3.5 h-3.5 text-purple-500" />
+                      <Languages className="w-3.5 h-3.5" />
                     )}
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => router.push(`/${locale}/admin/articles/${a.id}/edit`)}
-                  className="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors"
+                  className={ADMIN_BTN_ICON}
+                  title="Edit"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                  <Pencil className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => duplicate(a.id, a.slug)}
-                  className="w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center transition-colors"
+                  className={ADMIN_BTN_ICON}
                   title="Duplicate"
                 >
-                  <Copy className="w-3.5 h-3.5 text-slate-400" />
+                  <Copy className="w-3.5 h-3.5" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => remove(a.id)}
-                  className="w-9 h-9 rounded-full hover:bg-red-50 flex items-center justify-center transition-colors"
+                  className={ADMIN_BTN_ICON_DANGER}
+                  title="Delete"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>

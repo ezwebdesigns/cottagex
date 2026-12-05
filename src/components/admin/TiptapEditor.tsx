@@ -145,10 +145,10 @@ export default function TiptapEditor({
       type="button"
       onClick={onClick}
       title={title}
-      className={`p-1.5 rounded-lg transition-colors ${
+      className={`p-1.5 rounded-full transition-colors ${
         active
-          ? 'bg-[#1F51C6] text-white'
-          : 'text-stone-600 hover:bg-stone-100'
+          ? 'bg-[#003cba] text-white'
+          : 'text-slate-600 hover:bg-white'
       }`}
     >
       {children}
@@ -156,8 +156,8 @@ export default function TiptapEditor({
   );
 
   return (
-    <div className="border border-stone-200 rounded-xl overflow-hidden">
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b border-stone-200 bg-stone-50">
+    <div className="border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+      <div className="flex flex-wrap items-center gap-1 p-2 border-b border-slate-100 bg-[#f8faff]">
         <ToolbarButton onClick={() => editor.chain().focus().undo().run()} title="Undo">
           <Undo className="w-4 h-4" />
         </ToolbarButton>
@@ -256,21 +256,21 @@ export default function TiptapEditor({
       />
 
       {showMediaPicker && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-stone-100">
-              <h3 className="font-semibold text-stone-900">Select Image</h3>
-              <button onClick={() => setShowMediaPicker(false)} className="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-500">×</button>
+        <div className="fixed inset-0 bg-[#191e3b]/35 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white/95 backdrop-blur-xl rounded-[28px] border border-white shadow-2xl w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <h3 className="text-[15px] font-semibold text-[#191e3b]">Select Image</h3>
+              <button type="button" onClick={() => setShowMediaPicker(false)} className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">×</button>
             </div>
-            <div className="overflow-y-auto p-4">
+            <div className="overflow-y-auto p-5">
               <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                 {mediaFiles.map((file) => (
-                  <button key={file.name} onClick={() => { editor.chain().focus().setImage({ src: file.url }).run(); setShowMediaPicker(false); }} className="aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-[#1F51C6] transition-colors">
+                  <button type="button" key={file.name} onClick={() => { editor.chain().focus().setImage({ src: file.url }).run(); setShowMediaPicker(false); }} className="aspect-square rounded-2xl overflow-hidden border-2 border-transparent hover:border-[#0f51ec] transition-colors">
                     <img src={file.url} className="w-full h-full object-cover" loading="lazy" />
                   </button>
                 ))}
               </div>
-              {mediaFiles.length === 0 && <div className="text-center py-8 text-stone-400 text-sm">No images in media library yet.</div>}
+              {mediaFiles.length === 0 && <div className="text-center py-8 text-slate-400 text-xs">No images in media library yet.</div>}
             </div>
           </div>
         </div>

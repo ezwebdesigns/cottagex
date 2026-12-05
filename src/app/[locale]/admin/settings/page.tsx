@@ -5,8 +5,25 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { Save, Loader2, Settings as SettingsIcon, Home, Image, Megaphone, Globe, Menu, ChevronDown, ChevronUp, Code } from 'lucide-react';
+import {
+  Save, Loader2, Settings as SettingsIcon, Home, Image, Megaphone, Globe, Menu, Code, Plus, Trash2,
+} from 'lucide-react';
 import ImageUploader from '@/components/admin/ImageUploader';
+import {
+  ADMIN_BTN_ICON_DANGER,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_SELECT_CLASS,
+  ADMIN_SUBCARD_CLASS,
+  ADMIN_TEXTAREA_CLASS,
+  AdminAccordion,
+  AdminBadge,
+  AdminCard,
+  AdminLoadingState,
+  AdminPageHeader,
+} from '@/components/admin/AdminUI';
 
 type HomepageHero = { tag: string; title: string; description: string; image: string; imageAlt: string };
 type DestItem = { name: string; properties: string; image: string; imageAlt?: string; link?: string };
@@ -56,8 +73,6 @@ export default function AdminSettingsPage() {
 
   const [openHomeSection, setOpenHomeSection] = useState<string>('hero');
 
-
-
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -86,8 +101,7 @@ export default function AdminSettingsPage() {
     return () => { alive = false; };
   }, [locale]);
 
-
-const saveSection = async (section: string, data: any) => {
+  const saveSection = async (section: string, data: any) => {
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -116,298 +130,455 @@ const saveSection = async (section: string, data: any) => {
     }
   };
 
-  if (!general) return <div className="p-10 text-slate-400">Loading...</div>;
+  if (!general) return <AdminLoadingState label="Loading settings..." />;
 
   return (
-    <div className="p-6 md:p-10 animate-in fade-in duration-200">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#191e3b]">Settings</h1>
-          <p className="text-sm text-slate-400 mt-1">Manage your site configuration</p>
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Settings"
+        description="Manage your site configuration"
+        actions={
+          <>
+            {saved && <AdminBadge tone="green">Saved</AdminBadge>}
+            {error && <AdminBadge tone="red">{error}</AdminBadge>}
+          </>
+        }
+      >
+        <div className="flex flex-wrap gap-1.5">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold whitespace-nowrap rounded-full transition-all cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-[#003cba] text-white shadow-sm'
+                  : 'bg-[#f7f9ff] text-slate-500 hover:bg-[#eef4ff] hover:text-[#191e3b]'
+              }`}
+            >
+              <tab.icon size={14} />
+              {tab.label}
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-3">
-          {saved && <span className="text-xs text-emerald-600 font-bold bg-emerald-50 px-3 py-1.5 rounded-full">Saved</span>}
-          {error && <span className="text-xs text-red-600 font-bold bg-red-50 px-3 py-1.5 rounded-full">{error}</span>}
-        </div>
-      </div>
-
-      <div className="flex gap-1 mb-8 overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap rounded-xl transition-all ${
-              activeTab === tab.id ? 'bg-[#0f51ec] text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'
-            }`}
-          >
-            <tab.icon size={16} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      </AdminPageHeader>
 
       {activeTab === 'general' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-6">General</h2>
+        <AdminCard title="General" subtitle="Core brand identity, logo and favicon">
           <div className="space-y-4">
             <Field label="Site Name" value={general.siteName} onChange={(v) => setGeneral({ ...general, siteName: v })} />
             <Field label="Site Description" value={general.siteDescription} onChange={(v) => setGeneral({ ...general, siteDescription: v })} textarea />
-            <ImageUploader label="Logo" value={general.logo} onChange={(v) => setGeneral({ ...general, logo: v })} />
-            <ImageUploader label="Favicon" value={general.favicon} onChange={(v) => setGeneral({ ...general, favicon: v })} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <ImageUploader label="Logo" value={general.logo} onChange={(v) => setGeneral({ ...general, logo: v })} />
+              <ImageUploader label="Favicon" value={general.favicon} onChange={(v) => setGeneral({ ...general, favicon: v })} />
+            </div>
           </div>
           <SaveButton onClick={() => saveSection('general', general)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
 
       {activeTab === 'homepage' && (
         <div className="space-y-4">
           {hero && (
-            <CollapsibleSection title="1 — Hero Section" id="hero" isOpen={openHomeSection === 'hero'} onToggle={() => setOpenHomeSection(openHomeSection === 'hero' ? '' : 'hero')}>
+            <AdminAccordion title="1 — Hero Section" id="hero" isOpen={openHomeSection === 'hero'} onToggle={() => setOpenHomeSection(openHomeSection === 'hero' ? '' : 'hero')}>
               <Field label="Tag" value={hero.tag} onChange={(v) => setHero({ ...hero, tag: v })} />
               <Field label="Title" value={hero.title} onChange={(v) => setHero({ ...hero, title: v })} />
               <Field label="Description" value={hero.description} onChange={(v) => setHero({ ...hero, description: v })} textarea />
               <ImageUploader label="Background Image" value={hero.image} onChange={(v) => setHero({ ...hero, image: v })} />
               <Field label="Image Alt Text (SEO)" value={hero.imageAlt} onChange={(v) => setHero({ ...hero, imageAlt: v })} maxLength={255} />
               <SaveButton onClick={() => saveSection('homepage_hero', hero)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {categories && (
-            <CollapsibleSection title="2 — Category Icons" id="categories" isOpen={openHomeSection === 'categories'} onToggle={() => setOpenHomeSection(openHomeSection === 'categories' ? '' : 'categories')}>
-              <div>
-                <div className="space-y-3">
-                  {categories.items.map((item, i) => (
-                    <div key={i} className="p-3 border border-slate-100 rounded-2xl space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-slate-400">Category {i + 1}</span>
-                        <button onClick={() => {
+            <AdminAccordion title="2 — Category Icons" id="categories" isOpen={openHomeSection === 'categories'} onToggle={() => setOpenHomeSection(openHomeSection === 'categories' ? '' : 'categories')}>
+              <div className="space-y-3">
+                {categories.items.map((item, i) => (
+                  <div key={i} className={`${ADMIN_SUBCARD_CLASS} space-y-2.5`}>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Category {i + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
                           const newItems = categories.items.filter((_, idx) => idx !== i);
                           setCategories({ ...categories, items: newItems });
-                        }} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </div>
-                      <input placeholder="ID (ex: lakefront)" value={item.id} onChange={(e) => {
-                        const arr = [...categories.items]; arr[i] = { ...arr[i], id: e.target.value };
-                        setCategories({ ...categories, items: arr });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <input placeholder="Label (English)" value={item.labelEn} onChange={(e) => {
-                        const arr = [...categories.items]; arr[i] = { ...arr[i], labelEn: e.target.value };
-                        setCategories({ ...categories, items: arr });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <input placeholder="Label (French)" value={item.labelFr} onChange={(e) => {
-                        const arr = [...categories.items]; arr[i] = { ...arr[i], labelFr: e.target.value };
-                        setCategories({ ...categories, items: arr });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <select value={item.icon} onChange={(e) => {
-                         const arr = [...categories.items]; arr[i] = { ...arr[i], icon: e.target.value };
-                         setCategories({ ...categories, items: arr });
-                       }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20">
-                         {['Kayak', 'Bath', 'Users', 'Gem', 'PawPrint', 'Mountain', 'Heart', 'Home', 'Trees', 'TreePine', 'Umbrella', 'Building2', 'Snowflake', 'Waves', 'Footprints', 'Compass', 'MapPin', 'Sunrise', 'Sailboat'].map(icon => (
-                           <option key={icon} value={icon}>{icon}</option>
-                         ))}
-                       </select>
-                       <input placeholder="Link (ex: /en/cottage-country/ontario)" value={item.link} onChange={(e) => {
-                         const arr = [...categories.items]; arr[i] = { ...arr[i], link: e.target.value };
-                         setCategories({ ...categories, items: arr });
-                       }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
+                        }}
+                        className={ADMIN_BTN_ICON_DANGER}
+                        title="Remove"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                  ))}
-                  <button onClick={() => setCategories({ ...categories, items: [...categories.items, { id: '', labelEn: '', labelFr: '', icon: 'Compass', link: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">
-                    + Add Category
-                  </button>
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        placeholder="ID (ex: lakefront)"
+                        value={item.id}
+                        onChange={(e) => {
+                          const arr = [...categories.items]; arr[i] = { ...arr[i], id: e.target.value };
+                          setCategories({ ...categories, items: arr });
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                      <select
+                        value={item.icon}
+                        onChange={(e) => {
+                          const arr = [...categories.items]; arr[i] = { ...arr[i], icon: e.target.value };
+                          setCategories({ ...categories, items: arr });
+                        }}
+                        className={ADMIN_SELECT_CLASS}
+                      >
+                        {['Kayak', 'Bath', 'Users', 'Gem', 'PawPrint', 'Mountain', 'Heart', 'Home', 'Trees', 'TreePine', 'Umbrella', 'Building2', 'Snowflake', 'Waves', 'Footprints', 'Compass', 'MapPin', 'Sunrise', 'Sailboat'].map(icon => (
+                          <option key={icon} value={icon}>{icon}</option>
+                        ))}
+                      </select>
+                      <input
+                        placeholder="Label (English)"
+                        value={item.labelEn}
+                        onChange={(e) => {
+                          const arr = [...categories.items]; arr[i] = { ...arr[i], labelEn: e.target.value };
+                          setCategories({ ...categories, items: arr });
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                      <input
+                        placeholder="Label (French)"
+                        value={item.labelFr}
+                        onChange={(e) => {
+                          const arr = [...categories.items]; arr[i] = { ...arr[i], labelFr: e.target.value };
+                          setCategories({ ...categories, items: arr });
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                    </div>
+                    <input
+                      placeholder="Link (ex: /en/cottage-country/ontario)"
+                      value={item.link}
+                      onChange={(e) => {
+                        const arr = [...categories.items]; arr[i] = { ...arr[i], link: e.target.value };
+                        setCategories({ ...categories, items: arr });
+                      }}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setCategories({ ...categories, items: [...categories.items, { id: '', labelEn: '', labelFr: '', icon: 'Compass', link: '' }] })}
+                  className={ADMIN_BTN_SECONDARY}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Category
+                </button>
               </div>
               <SaveButton onClick={() => saveSection('homepage_categories', categories)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {ctaBar && (
-            <CollapsibleSection title="3 — CTA Bar" id="cta-bar" isOpen={openHomeSection === 'cta-bar'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta-bar' ? '' : 'cta-bar')}>
+            <AdminAccordion title="3 — CTA Bar" id="cta-bar" isOpen={openHomeSection === 'cta-bar'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta-bar' ? '' : 'cta-bar')}>
               <Field label="Title" value={ctaBar.title} onChange={(v) => setCtaBar({ ...ctaBar, title: v })} />
               <Field label="Description" value={ctaBar.description} onChange={(v) => setCtaBar({ ...ctaBar, description: v })} textarea />
-              <Field label="Button Text" value={ctaBar.buttonText} onChange={(v) => setCtaBar({ ...ctaBar, buttonText: v })} />
-              <Field label="Button Link" value={ctaBar.buttonLink} onChange={(v) => setCtaBar({ ...ctaBar, buttonLink: v })} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Button Text" value={ctaBar.buttonText} onChange={(v) => setCtaBar({ ...ctaBar, buttonText: v })} />
+                <Field label="Button Link" value={ctaBar.buttonLink} onChange={(v) => setCtaBar({ ...ctaBar, buttonLink: v })} />
+              </div>
               <SaveButton onClick={() => saveSection('homepage_cta_bar', ctaBar)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {featured && (
-            <CollapsibleSection title="4 — Featured Chalets" id="featured" isOpen={openHomeSection === 'featured'} onToggle={() => setOpenHomeSection(openHomeSection === 'featured' ? '' : 'featured')}>
+            <AdminAccordion
+              title="4 — Featured Chalets"
+              id="featured"
+              subtitle="Chalets data comes from the database — only the title and subtitle are editable here."
+              isOpen={openHomeSection === 'featured'}
+              onToggle={() => setOpenHomeSection(openHomeSection === 'featured' ? '' : 'featured')}
+            >
               <Field label="Title" value={featured.title} onChange={(v) => setFeatured({ ...featured, title: v })} />
               <Field label="Subtitle" value={featured.subtitle} onChange={(v) => setFeatured({ ...featured, subtitle: v })} textarea />
-              <p className="text-xs text-slate-400">Chalets data comes from the database — only the title and subtitle are editable here.</p>
               <SaveButton onClick={() => saveSection('homepage_featured', featured)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {destinations && (
-            <CollapsibleSection title="5 — Destinations Section" id="destinations" isOpen={openHomeSection === 'destinations'} onToggle={() => setOpenHomeSection(openHomeSection === 'destinations' ? '' : 'destinations')}>
+            <AdminAccordion title="5 — Destinations Section" id="destinations" isOpen={openHomeSection === 'destinations'} onToggle={() => setOpenHomeSection(openHomeSection === 'destinations' ? '' : 'destinations')}>
               <Field label="Title" value={destinations.title} onChange={(v) => setDestinations({ ...destinations, title: v })} />
               <Field label="Description" value={destinations.description} onChange={(v) => setDestinations({ ...destinations, description: v })} textarea />
-              <div className="mt-4">
-                <h4 className="text-sm font-semibold text-slate-600 mb-3">Destination Items</h4>
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Destination Items</h4>
                 <div className="space-y-3">
                   {destinations.items.map((item, i) => (
-                    <div key={i} className="p-3 border border-slate-100 rounded-2xl space-y-2">
+                    <div key={i} className={`${ADMIN_SUBCARD_CLASS} space-y-3`}>
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-slate-400">Item {i + 1}</span>
-                        <button onClick={() => {
-                          const newItems = destinations.items.filter((_, idx) => idx !== i);
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Item {i + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newItems = destinations.items.filter((_, idx) => idx !== i);
+                            setDestinations({ ...destinations, items: newItems });
+                          }}
+                          className={ADMIN_BTN_ICON_DANGER}
+                          title="Remove"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input
+                          placeholder="Name"
+                          value={item.name}
+                          onChange={(e) => {
+                            const newItems = [...destinations.items];
+                            newItems[i] = { ...newItems[i], name: e.target.value };
+                            setDestinations({ ...destinations, items: newItems });
+                          }}
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                        <input
+                          placeholder="Properties (e.g. 320+ cottages)"
+                          value={item.properties}
+                          onChange={(e) => {
+                            const newItems = [...destinations.items];
+                            newItems[i] = { ...newItems[i], properties: e.target.value };
+                            setDestinations({ ...destinations, items: newItems });
+                          }}
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                      </div>
+                      <input
+                        placeholder="Link (e.g. /en/cottage-country/ontario)"
+                        value={item.link || ''}
+                        onChange={(e) => {
+                          const newItems = [...destinations.items];
+                          newItems[i] = { ...newItems[i], link: e.target.value };
                           setDestinations({ ...destinations, items: newItems });
-                        }} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </div>
-                      <input placeholder="Name" value={item.name} onChange={(e) => {
-                        const newItems = [...destinations.items];
-                        newItems[i] = { ...newItems[i], name: e.target.value };
-                        setDestinations({ ...destinations, items: newItems });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <input placeholder="Properties (e.g. 320+ cottages)" value={item.properties} onChange={(e) => {
-                        const newItems = [...destinations.items];
-                        newItems[i] = { ...newItems[i], properties: e.target.value };
-                        setDestinations({ ...destinations, items: newItems });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <input placeholder="Link (e.g. /en/cottage-country/ontario)" value={item.link || ''} onChange={(e) => {
-                         const newItems = [...destinations.items];
-                         newItems[i] = { ...newItems[i], link: e.target.value };
-                         setDestinations({ ...destinations, items: newItems });
-                       }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                       <ImageUploader label="Image" value={item.image} onChange={(v) => {
-                         const newItems = [...destinations.items];
-                         newItems[i] = { ...newItems[i], image: v };
-                         setDestinations({ ...destinations, items: newItems });
-                       }} />
-                       <Field label="Image Alt Text (SEO)" value={item.imageAlt || ''} onChange={(v) => {
-                         const newItems = [...destinations.items];
-                         newItems[i] = { ...newItems[i], imageAlt: v };
-                         setDestinations({ ...destinations, items: newItems });
-                       }} maxLength={255} />
-                      </div>
+                        }}
+                        className={ADMIN_INPUT_CLASS}
+                      />
+                      <ImageUploader
+                        label="Image"
+                        value={item.image}
+                        onChange={(v) => {
+                          const newItems = [...destinations.items];
+                          newItems[i] = { ...newItems[i], image: v };
+                          setDestinations({ ...destinations, items: newItems });
+                        }}
+                      />
+                      <Field
+                        label="Image Alt Text (SEO)"
+                        value={item.imageAlt || ''}
+                        onChange={(v) => {
+                          const newItems = [...destinations.items];
+                          newItems[i] = { ...newItems[i], imageAlt: v };
+                          setDestinations({ ...destinations, items: newItems });
+                        }}
+                        maxLength={255}
+                      />
+                    </div>
                   ))}
-                  <button onClick={() => setDestinations({ ...destinations, items: [...destinations.items, { name: '', properties: '', image: '', link: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">
-                    + Add Item
+                  <button
+                    type="button"
+                    onClick={() => setDestinations({ ...destinations, items: [...destinations.items, { name: '', properties: '', image: '', link: '' }] })}
+                    className={ADMIN_BTN_SECONDARY}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Item
                   </button>
                 </div>
               </div>
               <SaveButton onClick={() => saveSection('homepage_destinations', destinations)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {explore && (
-            <CollapsibleSection title="6 — Explore Section" id="explore" isOpen={openHomeSection === 'explore'} onToggle={() => setOpenHomeSection(openHomeSection === 'explore' ? '' : 'explore')}>
+            <AdminAccordion title="6 — Explore Section" id="explore" isOpen={openHomeSection === 'explore'} onToggle={() => setOpenHomeSection(openHomeSection === 'explore' ? '' : 'explore')}>
               <Field label="Title" value={explore.title} onChange={(v) => setExplore({ ...explore, title: v })} />
               <Field label="Description" value={explore.description} onChange={(v) => setExplore({ ...explore, description: v })} textarea />
               <Field label="Subtitle" value={explore.subtitle} onChange={(v) => setExplore({ ...explore, subtitle: v })} textarea />
               <ImageUploader label="Image" value={explore.image} onChange={(v) => setExplore({ ...explore, image: v })} />
               <Field label="Image Alt Text (SEO)" value={explore.imageAlt} onChange={(v) => setExplore({ ...explore, imageAlt: v })} maxLength={255} />
               <div>
-                <h4 className="text-sm font-semibold text-slate-600 mb-3">Items</h4>
-                {explore.items.map((item, i) => (
-                  <div key={i} className="border border-slate-200 rounded-xl p-4 mb-4 space-y-3">
-                    <div className="flex gap-2">
-                      <select value={item.icon} onChange={(e) => {
-                        const arr = [...explore.items]; arr[i] = { ...arr[i], icon: e.target.value };
-                        setExplore({ ...explore, items: arr });
-                      }} className="px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20">
-                        {['Waves', 'Trees', 'Compass', 'MapPin', 'Mountain', 'TreePine', 'Sunrise'].map(icon => (
-                          <option key={icon} value={icon}>{icon}</option>
-                        ))}
-                      </select>
-                      <input placeholder="Title" value={item.title} onChange={(e) => {
-                        const arr = [...explore.items]; arr[i] = { ...arr[i], title: e.target.value };
-                        setExplore({ ...explore, items: arr });
-                      }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Items</h4>
+                <div className="space-y-3">
+                  {explore.items.map((item, i) => (
+                    <div key={i} className={`${ADMIN_SUBCARD_CLASS} space-y-2.5`}>
+                      <div className="flex gap-2 items-center">
+                        <select
+                          value={item.icon}
+                          onChange={(e) => {
+                            const arr = [...explore.items]; arr[i] = { ...arr[i], icon: e.target.value };
+                            setExplore({ ...explore, items: arr });
+                          }}
+                          className={`${ADMIN_SELECT_CLASS} !w-auto`}
+                        >
+                          {['Waves', 'Trees', 'Compass', 'MapPin', 'Mountain', 'TreePine', 'Sunrise'].map(icon => (
+                            <option key={icon} value={icon}>{icon}</option>
+                          ))}
+                        </select>
+                        <input
+                          placeholder="Title"
+                          value={item.title}
+                          onChange={(e) => {
+                            const arr = [...explore.items]; arr[i] = { ...arr[i], title: e.target.value };
+                            setExplore({ ...explore, items: arr });
+                          }}
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setExplore({ ...explore, items: explore.items.filter((_, idx) => idx !== i) })}
+                          className={ADMIN_BTN_ICON_DANGER}
+                          title="Remove"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <textarea
+                        placeholder="Description"
+                        value={item.description}
+                        onChange={(e) => {
+                          const arr = [...explore.items]; arr[i] = { ...arr[i], description: e.target.value };
+                          setExplore({ ...explore, items: arr });
+                        }}
+                        rows={2}
+                        className={ADMIN_TEXTAREA_CLASS}
+                      />
                     </div>
-                    <textarea placeholder="Description" value={item.description} onChange={(e) => {
-                      const arr = [...explore.items]; arr[i] = { ...arr[i], description: e.target.value };
-                      setExplore({ ...explore, items: arr });
-                    }} rows={2} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setExplore({ ...explore, items: explore.items.filter((_, idx) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                  </div>
-                ))}
-                <button onClick={() => setExplore({ ...explore, items: [...explore.items, { icon: 'Compass', title: '', description: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Item</button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setExplore({ ...explore, items: [...explore.items, { icon: 'Compass', title: '', description: '' }] })}
+                    className={ADMIN_BTN_SECONDARY}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Item
+                  </button>
+                </div>
               </div>
               <SaveButton onClick={() => saveSection('homepage_explore', explore)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {inspiration && (
-            <CollapsibleSection title="7 — Inspiration Section" id="inspiration" isOpen={openHomeSection === 'inspiration'} onToggle={() => setOpenHomeSection(openHomeSection === 'inspiration' ? '' : 'inspiration')}>
+            <AdminAccordion title="7 — Inspiration Section" id="inspiration" isOpen={openHomeSection === 'inspiration'} onToggle={() => setOpenHomeSection(openHomeSection === 'inspiration' ? '' : 'inspiration')}>
               <Field label="Title" value={inspiration.title} onChange={(v) => setInspiration({ ...inspiration, title: v })} />
               <Field label="Description" value={inspiration.description} onChange={(v) => setInspiration({ ...inspiration, description: v })} textarea />
               <SaveButton onClick={() => saveSection('homepage_inspiration', inspiration)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {search && (
-            <CollapsibleSection title="8 — Search Section" id="search" isOpen={openHomeSection === 'search'} onToggle={() => setOpenHomeSection(openHomeSection === 'search' ? '' : 'search')}>
+            <AdminAccordion title="8 — Search Section" id="search" isOpen={openHomeSection === 'search'} onToggle={() => setOpenHomeSection(openHomeSection === 'search' ? '' : 'search')}>
               <Field label="Title" value={search.title} onChange={(v) => setSearch({ ...search, title: v })} />
               <Field label="Description" value={search.description} onChange={(v) => setSearch({ ...search, description: v })} textarea />
               <div>
-                <h4 className="text-sm font-semibold text-slate-600 mb-3">Columns (4 columns)</h4>
-                {(search.columns ?? []).map((col, ci) => (
-                  <div key={ci} className="border border-slate-200 rounded-xl p-4 mb-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <input placeholder="Column Title" value={col.title} onChange={(e) => {
-                        const arr = [...(search.columns || [])]; arr[ci] = { ...arr[ci], title: e.target.value };
-                        setSearch({ ...search, columns: arr });
-                      }} className="w-full px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                      <button type="button" onClick={() => setSearch({ ...search, columns: (search.columns || []).filter((_, idx) => idx !== ci) })} className="text-xs text-red-500 hover:text-red-700 ml-2 shrink-0">Remove Column</button>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Columns (4 columns)</h4>
+                <div className="space-y-3">
+                  {(search.columns ?? []).map((col, ci) => (
+                    <div key={ci} className={`${ADMIN_SUBCARD_CLASS} space-y-3`}>
+                      <div className="flex items-center gap-2">
+                        <input
+                          placeholder="Column Title"
+                          value={col.title}
+                          onChange={(e) => {
+                            const arr = [...(search.columns || [])]; arr[ci] = { ...arr[ci], title: e.target.value };
+                            setSearch({ ...search, columns: arr });
+                          }}
+                          className={ADMIN_INPUT_CLASS}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setSearch({ ...search, columns: (search.columns || []).filter((_, idx) => idx !== ci) })}
+                          className={ADMIN_BTN_ICON_DANGER}
+                          title="Remove Column"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Links</p>
+                        {(col.links ?? []).map((link, li) => (
+                          <div key={li} className="flex gap-2 items-center">
+                            <input
+                              placeholder="Text"
+                              value={link.text}
+                              onChange={(e) => {
+                                const arr = [...(search.columns || [])];
+                                const links = [...(arr[ci].links || [])]; links[li] = { ...links[li], text: e.target.value };
+                                arr[ci] = { ...arr[ci], links };
+                                setSearch({ ...search, columns: arr });
+                              }}
+                              className={ADMIN_INPUT_CLASS}
+                            />
+                            <input
+                              placeholder="URL"
+                              value={link.url}
+                              onChange={(e) => {
+                                const arr = [...(search.columns || [])];
+                                const links = [...(arr[ci].links || [])]; links[li] = { ...links[li], url: e.target.value };
+                                arr[ci] = { ...arr[ci], links };
+                                setSearch({ ...search, columns: arr });
+                              }}
+                              className={`${ADMIN_INPUT_CLASS} font-mono`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const arr = [...(search.columns || [])];
+                                const links = (arr[ci].links || []).filter((_, idx) => idx !== li);
+                                arr[ci] = { ...arr[ci], links };
+                                setSearch({ ...search, columns: arr });
+                              }}
+                              className={ADMIN_BTN_ICON_DANGER}
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const arr = [...(search.columns || [])];
+                            const links = [...(arr[ci].links || []), { text: '', url: '' }];
+                            arr[ci] = { ...arr[ci], links };
+                            setSearch({ ...search, columns: arr });
+                          }}
+                          className={ADMIN_BTN_SECONDARY}
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Add Link
+                        </button>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-slate-400 mb-2">Links</p>
-                      {(col.links ?? []).map((link, li) => (
-                        <div key={li} className="flex gap-2 mb-2">
-                          <input placeholder="Text" value={link.text} onChange={(e) => {
-                            const arr = [...(search.columns || [])];
-                            const links = [...(arr[ci].links || [])]; links[li] = { ...links[li], text: e.target.value };
-                            arr[ci] = { ...arr[ci], links };
-                            setSearch({ ...search, columns: arr });
-                          }} className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 text-sm" />
-                          <input placeholder="URL" value={link.url} onChange={(e) => {
-                            const arr = [...(search.columns || [])];
-                            const links = [...(arr[ci].links || [])]; links[li] = { ...links[li], url: e.target.value };
-                            arr[ci] = { ...arr[ci], links };
-                            setSearch({ ...search, columns: arr });
-                          }} className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 text-sm font-mono" />
-                          <button type="button" onClick={() => {
-                            const arr = [...(search.columns || [])];
-                            const links = (arr[ci].links || []).filter((_, idx) => idx !== li);
-                            arr[ci] = { ...arr[ci], links };
-                            setSearch({ ...search, columns: arr });
-                          }} className="text-xs text-red-500 hover:text-red-700 shrink-0">Remove</button>
-                        </div>
-                      ))}
-                      <button type="button" onClick={() => {
-                        const arr = [...(search.columns || [])];
-                        const links = [...(arr[ci].links || []), { text: '', url: '' }];
-                        arr[ci] = { ...arr[ci], links };
-                        setSearch({ ...search, columns: arr });
-                      }} className="text-xs text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
-                    </div>
-                  </div>
-                ))}
-                <button type="button" onClick={() => setSearch({ ...search, columns: [...(search.columns || []), { title: '', links: [] }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Column</button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSearch({ ...search, columns: [...(search.columns || []), { title: '', links: [] }] })}
+                    className={ADMIN_BTN_SECONDARY}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Column
+                  </button>
+                </div>
               </div>
               <SaveButton onClick={() => saveSection('homepage_search', search)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
 
           {cta && (
-            <CollapsibleSection title="9 — CTA Section" id="cta" isOpen={openHomeSection === 'cta'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta' ? '' : 'cta')}>
+            <AdminAccordion title="9 — CTA Section" id="cta" isOpen={openHomeSection === 'cta'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta' ? '' : 'cta')}>
               <Field label="Title" value={cta.title} onChange={(v) => setCta({ ...cta, title: v })} />
               <Field label="Description" value={cta.description} onChange={(v) => setCta({ ...cta, description: v })} textarea />
-              <Field label="Button Text" value={cta.buttonText} onChange={(v) => setCta({ ...cta, buttonText: v })} />
-              <Field label="Button Link" value={cta.buttonLink} onChange={(v) => setCta({ ...cta, buttonLink: v })} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Button Text" value={cta.buttonText} onChange={(v) => setCta({ ...cta, buttonText: v })} />
+                <Field label="Button Link" value={cta.buttonLink} onChange={(v) => setCta({ ...cta, buttonLink: v })} />
+              </div>
               <ImageUploader label="Image" value={cta.image} onChange={(v) => setCta({ ...cta, image: v })} />
               <Field label="Image Alt Text (SEO)" value={cta.imageAlt} onChange={(v) => setCta({ ...cta, imageAlt: v })} maxLength={255} />
               <SaveButton onClick={() => saveSection('homepage_cta', cta)} saving={saving} />
-            </CollapsibleSection>
+            </AdminAccordion>
           )}
         </div>
       )}
 
       {activeTab === 'seo' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-6">SEO</h2>
+        <AdminCard title="SEO" subtitle="Default metadata and analytics identifiers">
           <div className="space-y-4">
             <Field label="Default Title" value={seo?.defaultTitle ?? ''} onChange={(v) => setSeo({ ...seo, defaultTitle: v })} />
             <Field label="Default Description" value={seo?.defaultDescription ?? ''} onChange={(v) => setSeo({ ...seo, defaultDescription: v })} textarea />
@@ -415,140 +586,129 @@ const saveSection = async (section: string, data: any) => {
             <Field label="Google Analytics ID" value={seo?.googleAnalyticsId ?? ''} onChange={(v) => setSeo({ ...seo, googleAnalyticsId: v })} />
           </div>
           <SaveButton onClick={() => saveSection('seo', seo)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
 
       {activeTab === 'header' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-6">Header</h2>
+        <AdminCard title="Header" subtitle="Top navigation brand text and links">
           <div className="space-y-4">
             <Field label="Logo Text" value={header?.logoText ?? ''} onChange={(v) => setHeader({ ...header, logoText: v })} />
             <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">Menu Items</h4>
-              <div className="space-y-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Menu Items</h4>
+              <div className="space-y-2.5">
                 {(header?.menuItems ?? []).map((item: any, i: number) => (
                   <div key={i} className="flex gap-2 items-center">
-                    <input placeholder="Label" value={item.label} onChange={(e) => {
-                      const newItems = [...header.menuItems];
-                      newItems[i] = { ...newItems[i], label: e.target.value };
-                      setHeader({ ...header, menuItems: newItems });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                      const newItems = [...header.menuItems];
-                      newItems[i] = { ...newItems[i], href: e.target.value };
-                      setHeader({ ...header, menuItems: newItems });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setHeader({ ...header, menuItems: header.menuItems.filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
+                    <input
+                      placeholder="Label"
+                      value={item.label}
+                      onChange={(e) => {
+                        const newItems = [...header.menuItems];
+                        newItems[i] = { ...newItems[i], label: e.target.value };
+                        setHeader({ ...header, menuItems: newItems });
+                      }}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                    <input
+                      placeholder="href (use {locale})"
+                      value={item.href}
+                      onChange={(e) => {
+                        const newItems = [...header.menuItems];
+                        newItems[i] = { ...newItems[i], href: e.target.value };
+                        setHeader({ ...header, menuItems: newItems });
+                      }}
+                      className={`${ADMIN_INPUT_CLASS} font-mono`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setHeader({ ...header, menuItems: header.menuItems.filter((_: any, idx: number) => idx !== i) })}
+                      className={ADMIN_BTN_ICON_DANGER}
+                      title="Remove"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
-                <button onClick={() => setHeader({ ...header, menuItems: [...header.menuItems, { label: '', href: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">
-                  + Add Menu Item
+                <button
+                  type="button"
+                  onClick={() => setHeader({ ...header, menuItems: [...header.menuItems, { label: '', href: '' }] })}
+                  className={ADMIN_BTN_SECONDARY}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Menu Item
                 </button>
               </div>
             </div>
           </div>
           <SaveButton onClick={() => saveSection('header', header)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
 
       {activeTab === 'footer' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-6">Footer</h2>
-          <div className="space-y-4">
+        <AdminCard title="Footer" subtitle="Footer columns, branding and social URLs">
+          <div className="space-y-5">
             <Field label="Description" value={footer?.description ?? ''} onChange={(v) => setFooter({ ...footer, description: v })} textarea />
             <ImageUploader label="Logo" value={footer?.logo ?? ''} onChange={(v) => setFooter({ ...footer, logo: v })} />
-            <Field label="Discover Column Title" value={footer?.discoverTitle ?? ''} onChange={(v) => setFooter({ ...footer, discoverTitle: v })} />
-            <Field label="Quick Links Column Title" value={footer?.quickLinksTitle ?? ''} onChange={(v) => setFooter({ ...footer, quickLinksTitle: v })} />
-            <Field label="About Column Title" value={footer?.aboutTitle ?? ''} onChange={(v) => setFooter({ ...footer, aboutTitle: v })} />
-            <Field label="Top Destinations Column Title" value={footer?.topDestinationsTitle ?? ''} onChange={(v) => setFooter({ ...footer, topDestinationsTitle: v })} />
-
-            <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">DISCOVER</h4>
-              <div className="space-y-2">
-                {(footer?.discover ?? []).map((item: any, i: number) => (
-                  <div key={i} className="flex gap-2 items-center">
-                    <input placeholder="Label" value={item.label} onChange={(e) => {
-                      const arr = [...footer.discover]; arr[i] = { ...arr[i], label: e.target.value };
-                      setFooter({ ...footer, discover: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                      const arr = [...footer.discover]; arr[i] = { ...arr[i], href: e.target.value };
-                      setFooter({ ...footer, discover: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setFooter({ ...footer, discover: footer.discover.filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                  </div>
-                ))}
-                <button onClick={() => setFooter({ ...footer, discover: [...(footer?.discover || []), { label: '', href: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Discover Column Title" value={footer?.discoverTitle ?? ''} onChange={(v) => setFooter({ ...footer, discoverTitle: v })} />
+              <Field label="Quick Links Column Title" value={footer?.quickLinksTitle ?? ''} onChange={(v) => setFooter({ ...footer, quickLinksTitle: v })} />
+              <Field label="About Column Title" value={footer?.aboutTitle ?? ''} onChange={(v) => setFooter({ ...footer, aboutTitle: v })} />
+              <Field label="Top Destinations Column Title" value={footer?.topDestinationsTitle ?? ''} onChange={(v) => setFooter({ ...footer, topDestinationsTitle: v })} />
             </div>
 
-            <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">QUICK LINKS</h4>
-              <div className="space-y-2">
-                {(footer?.quickLinks ?? []).map((item: any, i: number) => (
+            {([
+              ['DISCOVER', 'discover'],
+              ['QUICK LINKS', 'quickLinks'],
+              ['ABOUT', 'about'],
+              ['TOP DESTINATIONS', 'topDestinations'],
+            ] as const).map(([heading, key]) => (
+              <div key={key} className={`${ADMIN_SUBCARD_CLASS} space-y-2.5`}>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">{heading}</h4>
+                {(footer?.[key] ?? []).map((item: any, i: number) => (
                   <div key={i} className="flex gap-2 items-center">
-                    <input placeholder="Label" value={item.label} onChange={(e) => {
-                      const arr = [...footer.quickLinks]; arr[i] = { ...arr[i], label: e.target.value };
-                      setFooter({ ...footer, quickLinks: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                      const arr = [...footer.quickLinks]; arr[i] = { ...arr[i], href: e.target.value };
-                      setFooter({ ...footer, quickLinks: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setFooter({ ...footer, quickLinks: footer.quickLinks.filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
+                    <input
+                      placeholder="Label"
+                      value={item.label}
+                      onChange={(e) => {
+                        const arr = [...footer[key]]; arr[i] = { ...arr[i], label: e.target.value };
+                        setFooter({ ...footer, [key]: arr });
+                      }}
+                      className={ADMIN_INPUT_CLASS}
+                    />
+                    <input
+                      placeholder="href (use {locale})"
+                      value={item.href}
+                      onChange={(e) => {
+                        const arr = [...footer[key]]; arr[i] = { ...arr[i], href: e.target.value };
+                        setFooter({ ...footer, [key]: arr });
+                      }}
+                      className={`${ADMIN_INPUT_CLASS} font-mono`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFooter({ ...footer, [key]: footer[key].filter((_: any, idx: number) => idx !== i) })}
+                      className={ADMIN_BTN_ICON_DANGER}
+                      title="Remove"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
-                <button onClick={() => setFooter({ ...footer, quickLinks: [...(footer?.quickLinks || []), { label: '', href: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
+                <button
+                  type="button"
+                  onClick={() => setFooter({ ...footer, [key]: [...(footer?.[key] || []), { label: '', href: '' }] })}
+                  className={ADMIN_BTN_SECONDARY}
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Link
+                </button>
               </div>
-            </div>
+            ))}
 
-            <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">ABOUT</h4>
-              <div className="space-y-2">
-                {(footer?.about ?? []).map((item: any, i: number) => (
-                  <div key={i} className="flex gap-2 items-center">
-                    <input placeholder="Label" value={item.label} onChange={(e) => {
-                      const arr = [...footer.about]; arr[i] = { ...arr[i], label: e.target.value };
-                      setFooter({ ...footer, about: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                      const arr = [...footer.about]; arr[i] = { ...arr[i], href: e.target.value };
-                      setFooter({ ...footer, about: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setFooter({ ...footer, about: footer.about.filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                  </div>
-                ))}
-                <button onClick={() => setFooter({ ...footer, about: [...(footer?.about || []), { label: '', href: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">TOP DESTINATIONS</h4>
-              <div className="space-y-2">
-                {(footer?.topDestinations ?? []).map((item: any, i: number) => (
-                  <div key={i} className="flex gap-2 items-center">
-                    <input placeholder="Label" value={item.label} onChange={(e) => {
-                      const arr = [...footer.topDestinations]; arr[i] = { ...arr[i], label: e.target.value };
-                      setFooter({ ...footer, topDestinations: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                      const arr = [...footer.topDestinations]; arr[i] = { ...arr[i], href: e.target.value };
-                      setFooter({ ...footer, topDestinations: arr });
-                    }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20" />
-                    <button onClick={() => setFooter({ ...footer, topDestinations: footer.topDestinations.filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                  </div>
-                ))}
-                <button onClick={() => setFooter({ ...footer, topDestinations: [...(footer?.topDestinations || []), { label: '', href: '' }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-slate-600 mb-3">SOCIAL LINKS</h4>
-              <p className="text-xs text-slate-400 mb-3">Icons appear below the footer description. Leave a URL empty to hide an icon.</p>
+            <div className={`${ADMIN_SUBCARD_CLASS} space-y-2.5`}>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">SOCIAL LINKS</h4>
+              <p className="text-[11px] text-slate-400">Icons appear below the footer description. Leave a URL empty to hide an icon.</p>
               <div className="space-y-2">
                 {['Facebook', 'Instagram', 'TikTok', 'X', 'Pinterest'].map((platform) => (
-                  <div key={platform} className="flex gap-2 items-center">
-                    <span className="w-28 text-sm font-medium text-slate-600">{platform}</span>
+                  <div key={platform} className="flex gap-3 items-center">
+                    <span className="w-24 text-xs font-medium text-slate-600">{platform}</span>
                     <input
                       placeholder="https://..."
                       value={(footer?.socials ?? []).find((s: any) => s.platform === platform)?.url ?? ''}
@@ -559,7 +719,7 @@ const saveSection = async (section: string, data: any) => {
                         else arr.push({ platform, url: e.target.value });
                         setFooter({ ...footer, socials: arr });
                       }}
-                      className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20"
+                      className={ADMIN_INPUT_CLASS}
                     />
                   </div>
                 ))}
@@ -567,93 +727,134 @@ const saveSection = async (section: string, data: any) => {
             </div>
           </div>
           <SaveButton onClick={() => saveSection('footer', footer)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
 
       {activeTab === 'side_menu' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-6">Side Menu</h2>
-          <p className="text-sm text-slate-500 mb-6">Manage the sections and links in the sidebar navigation menu.</p>
-          <div className="space-y-6">
+        <AdminCard title="Side Menu" subtitle="Manage the sections and links in the sidebar navigation menu.">
+          <div className="space-y-4">
             {(sideMenu?.sections ?? []).map((section: any, si: number) => (
-              <div key={si} className="p-4 border border-slate-100 rounded-2xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <input placeholder="Section Title" value={section.title} onChange={(e) => {
-                    const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], title: e.target.value };
-                    setSideMenu({ ...sideMenu, sections: arr });
-                  }} className="flex-1 px-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 font-semibold" />
-                  <button onClick={() => setSideMenu({ ...sideMenu, sections: sideMenu.sections.filter((_: any, idx: number) => idx !== si) })} className="text-xs text-red-500 hover:text-red-700 ml-2 shrink-0">Remove Section</button>
+              <div key={si} className={`${ADMIN_SUBCARD_CLASS} space-y-3`}>
+                <div className="flex items-center gap-2">
+                  <input
+                    placeholder="Section Title"
+                    value={section.title}
+                    onChange={(e) => {
+                      const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], title: e.target.value };
+                      setSideMenu({ ...sideMenu, sections: arr });
+                    }}
+                    className={`${ADMIN_INPUT_CLASS} font-semibold`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSideMenu({ ...sideMenu, sections: sideMenu.sections.filter((_: any, idx: number) => idx !== si) })}
+                    className={ADMIN_BTN_ICON_DANGER}
+                    title="Remove Section"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <div className="space-y-2 pl-2 border-l-2 border-slate-100">
-                  <p className="text-xs font-semibold text-slate-400 uppercase">Links</p>
+                <div className="space-y-2 pl-3 border-l-2 border-slate-200/70">
+                  <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Links</p>
                   {section.items.map((item: any, ii: number) => (
-                    <div key={ii} className="flex gap-2 items-center">
-                      <input placeholder="Label" value={item.label} onChange={(e) => {
-                        const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], label: e.target.value };
-                        arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
-                      }} className="w-36 px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 text-sm" />
-                      <select value={item.icon} onChange={(e) => {
-                        const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], icon: e.target.value };
-                        arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
-                      }} className="px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 text-sm">
+                    <div key={ii} className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                      <input
+                        placeholder="Label"
+                        value={item.label}
+                        onChange={(e) => {
+                          const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], label: e.target.value };
+                          arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
+                        }}
+                        className={`${ADMIN_INPUT_CLASS} sm:w-40`}
+                      />
+                      <select
+                        value={item.icon}
+                        onChange={(e) => {
+                          const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], icon: e.target.value };
+                          arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
+                        }}
+                        className={`${ADMIN_SELECT_CLASS} sm:w-36`}
+                      >
                         <option value="">None</option>
                         {['Compass', 'BookOpen', 'Info', 'MapPin', 'Mountain', 'Home', 'TreePine', 'Sailboat', 'Sunrise', 'Globe', 'Heart', 'Star', 'Search', 'Image', 'Settings', 'User'].map(icon => (
                           <option key={icon} value={icon}>{icon}</option>
                         ))}
                       </select>
-                      <input placeholder="href (use {locale})" value={item.href} onChange={(e) => {
-                        const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], href: e.target.value };
-                        arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
-                      }} className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 text-sm font-mono" />
-                      <button onClick={() => {
-                        const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], items: arr[si].items.filter((_: any, idx: number) => idx !== ii) };
-                        setSideMenu({ ...sideMenu, sections: arr });
-                      }} className="text-xs text-red-500 hover:text-red-700 shrink-0">Remove</button>
+                      <input
+                        placeholder="href (use {locale})"
+                        value={item.href}
+                        onChange={(e) => {
+                          const arr = [...sideMenu.sections]; const items = [...arr[si].items]; items[ii] = { ...items[ii], href: e.target.value };
+                          arr[si] = { ...arr[si], items }; setSideMenu({ ...sideMenu, sections: arr });
+                        }}
+                        className={`${ADMIN_INPUT_CLASS} font-mono`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], items: arr[si].items.filter((_: any, idx: number) => idx !== ii) };
+                          setSideMenu({ ...sideMenu, sections: arr });
+                        }}
+                        className={ADMIN_BTN_ICON_DANGER}
+                        title="Remove"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
-                  <button onClick={() => {
-                    const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], items: [...arr[si].items, { label: '', icon: 'Compass', href: '' }] };
-                    setSideMenu({ ...sideMenu, sections: arr });
-                  }} className="text-xs text-[#0f51ec] font-semibold hover:underline">+ Add Link</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const arr = [...sideMenu.sections]; arr[si] = { ...arr[si], items: [...arr[si].items, { label: '', icon: 'Compass', href: '' }] };
+                      setSideMenu({ ...sideMenu, sections: arr });
+                    }}
+                    className={ADMIN_BTN_SECONDARY}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Link
+                  </button>
                 </div>
               </div>
             ))}
-            <button onClick={() => setSideMenu({ ...sideMenu, sections: [...(sideMenu?.sections || []), { title: '', items: [] }] })} className="text-sm text-[#0f51ec] font-semibold hover:underline">+ Add Section</button>
+            <button
+              type="button"
+              onClick={() => setSideMenu({ ...sideMenu, sections: [...(sideMenu?.sections || []), { title: '', items: [] }] })}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Section
+            </button>
           </div>
           <SaveButton onClick={() => saveSection('side_menu', sideMenu)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
 
       {activeTab === 'ads' && (
-        <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm">
-          <h2 className="text-lg font-bold text-[#191e3b] mb-2">Ads</h2>
-          <p className="text-sm text-slate-500 mb-6">Paste ad script code to display a banner in the article sidebar.</p>
+        <AdminCard title="Ads" subtitle="Paste ad script code to display a banner in the article sidebar.">
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-600 mb-1">Sidebar Ad Script</label>
+              <label className={ADMIN_LABEL_CLASS}>Sidebar Ad Script</label>
               <textarea
                 value={ads?.sidebarScript ?? ''}
                 onChange={(e) => setAds({ ...ads, sidebarScript: e.target.value })}
                 rows={8}
                 placeholder="Paste your ad script here..."
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 focus:border-[#0f51ec] font-mono text-sm"
+                className={`${ADMIN_TEXTAREA_CLASS} font-mono text-xs`}
               />
-              <p className="text-xs text-slate-400 mt-1">This script will render in the article sidebar below the Table of Contents and recent articles.</p>
+              <p className="text-[11px] text-slate-400 mt-1">This script will render in the article sidebar below the Table of Contents and recent articles.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-600 mb-1">Sidebar Ad Script 2</label>
+              <label className={ADMIN_LABEL_CLASS}>Sidebar Ad Script 2</label>
               <textarea
                 value={ads?.sidebarScript2 ?? ''}
                 onChange={(e) => setAds({ ...ads, sidebarScript2: e.target.value })}
                 rows={8}
                 placeholder="Paste your second ad script here..."
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 focus:border-[#0f51ec] font-mono text-sm"
+                className={`${ADMIN_TEXTAREA_CLASS} font-mono text-xs`}
               />
-              <p className="text-xs text-slate-400 mt-1">This script will render in the article sidebar right after the Explore block.</p>
+              <p className="text-[11px] text-slate-400 mt-1">This script will render in the article sidebar right after the Explore block.</p>
             </div>
           </div>
           <SaveButton onClick={() => saveSection('ads', ads)} saving={saving} />
-        </div>
+        </AdminCard>
       )}
     </div>
   );
@@ -662,13 +863,11 @@ const saveSection = async (section: string, data: any) => {
 function Field({ label, value, onChange, textarea, maxLength }: { label: string; value: string; onChange: (v: string) => void; textarea?: boolean; maxLength?: number }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-slate-600 mb-1">{label}</label>
+      <label className={ADMIN_LABEL_CLASS}>{label}</label>
       {textarea ? (
-        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={maxLength}
-          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 focus:border-[#0f51ec]" />
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={maxLength} className={ADMIN_TEXTAREA_CLASS} />
       ) : (
-        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={maxLength}
-          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0f51ec]/20 focus:border-[#0f51ec]" />
+        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} maxLength={maxLength} className={ADMIN_INPUT_CLASS} />
       )}
     </div>
   );
@@ -676,22 +875,11 @@ function Field({ label, value, onChange, textarea, maxLength }: { label: string;
 
 function SaveButton({ onClick, saving }: { onClick: () => void; saving: boolean }) {
   return (
-    <button onClick={onClick} disabled={saving}
-      className="mt-6 inline-flex items-center gap-2 bg-[#0f51ec] text-white px-6 py-2.5 rounded-full font-semibold hover:bg-[#0d44c9] transition-colors disabled:opacity-50">
-      {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-      Save
-    </button>
-  );
-}
-
-function CollapsibleSection({ title, isOpen, onToggle, children }: { title: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
-  return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <button onClick={onToggle} className="w-full flex items-center justify-between px-8 py-4 hover:bg-slate-50 transition-colors">
-        <h3 className="text-lg font-bold text-[#191e3b]">{title}</h3>
-        {isOpen ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-400" />}
+    <div className="mt-5 pt-4 border-t border-slate-100">
+      <button type="button" onClick={onClick} disabled={saving} className={ADMIN_BTN_PRIMARY}>
+        {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+        Save
       </button>
-      {isOpen && <div className="px-8 pb-8 space-y-4">{children}</div>}
     </div>
   );
 }
