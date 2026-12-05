@@ -163,11 +163,11 @@ export default async function SearchPage({ params }: Props) {
     const { getCottages } = await import('@/lib/cottages');
     const cats = querySlug && querySlug !== 'all' ? [querySlug] : [];
     if (location && PROVINCE_SLUGS.has(location)) {
-      cottages = await getCottages({ province: location, limit: 20, sort, categories: cats });
+      cottages = await getCottages({ province: location, limit: 24, sort, categories: cats });
     } else if (location) {
-      cottages = await getCottages({ slug: location, limit: 20, sort, categories: cats });
+      cottages = await getCottages({ slug: location, limit: 24, sort, categories: cats });
     } else {
-      cottages = await getCottages({ limit: 20, sort, categories: cats });
+      cottages = await getCottages({ limit: 24, sort, categories: cats });
     }
   } catch (e) {
     console.error('Failed to fetch cottages for search', slug, e);
@@ -194,14 +194,5 @@ export default async function SearchPage({ params }: Props) {
   const faqLocation = faqRawLocation ? formatTitle(faqRawLocation) : 'Canada';
   const faqProvince = faqRawLocation ? PROVINCE_NAMES[faqRawLocation] || PROVINCE_NAMES[cottages[0]?.province] || '' : '';
 
-  // Total featured count for the "All Provinces" dropdown (COUNT, not a sample).
-  let totalFeaturedCount = 0;
-  try {
-    const { getCottagesCount } = await import('@/lib/cottages');
-    totalFeaturedCount = await getCottagesCount({ featuredOnly: true });
-  } catch (e) {
-    console.error('Failed to fetch total featured count:', e);
-  }
-
-  return <SearchTemplate locale={locale} slug={slugStr} hero={hero} searchResults={searchResults} searchCTA={searchCTA} searchInspirations={searchInspirations} searchFaq={searchFaq} faqLocation={faqLocation} faqProvince={faqProvince} cottages={cottages} categories={categories} totalFeaturedCount={totalFeaturedCount} />;
+  return <SearchTemplate locale={locale} slug={slugStr} hero={hero} searchResults={searchResults} searchCTA={searchCTA} searchInspirations={searchInspirations} searchFaq={searchFaq} faqLocation={faqLocation} faqProvince={faqProvince} cottages={cottages} categories={categories} totalFeaturedCount={cottages.length} />;
 }

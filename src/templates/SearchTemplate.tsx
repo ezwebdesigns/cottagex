@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useState } from 'react';
 import { Home as HomeIcon, Sailboat, Bath, Users, Gem, PawPrint, Heart, Trees, TreePine, Umbrella, Building2, Snowflake, Waves, Footprints, Mountain, Kayak } from 'lucide-react';
@@ -53,6 +53,20 @@ const PROVINCE_NAMES_FR: Record<string, string> = {
   pei: 'Île-du-Prince-Édouard',
   newfoundland: 'Terre-Neuve-et-Labrador',
 };
+
+const CURATED_AMENITY_FILTERS = [
+  { id: 'hot-tub', en: 'Hot tub', fr: 'Spa', pattern: /hot.?tub|bain.?[aà].?remous|\bspa\b|jacuzzi/i },
+  { id: 'fireplace', en: 'Fireplace', fr: 'Foyer', pattern: /fireplace|chemin[eé]e|foyer/i },
+  { id: 'pet-friendly', en: 'Pet-friendly', fr: 'Animaux acceptés', pattern: /pet.?friendly|pets?.?allowed|animaux/i },
+  { id: 'wifi', en: 'Wi-Fi', fr: 'Wi-Fi', pattern: /wi-?fi/i },
+  { id: 'air-conditioning', en: 'Air conditioning', fr: 'Climatisation', pattern: /air.?conditioning|climatis/i },
+  { id: 'pool', en: 'Pool', fr: 'Piscine', pattern: /\bpool\b|piscine/i },
+  { id: 'kid-friendly', en: 'Kid friendly', fr: 'Famille', pattern: /kid.?friendly|family|enfant/i },
+] as const;
+
+const CURATED_AMENITY_PATTERNS = new Map<string, RegExp>(
+  CURATED_AMENITY_FILTERS.map((f) => [f.id, f.pattern]),
+);
 
 interface Cottage {
   id: number;
@@ -126,12 +140,21 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
   const amenityOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of cottages || []) {
-      for (const a of c.amenities || []) counts.set(a, (counts.get(a) || 0) + 1);
+      const am = c.amenities || [];
+      for (const f of CURATED_AMENITY_FILTERS) {
+        if (am.some((entry) => f.pattern.test(entry))) {
+          counts.set(f.id, (counts.get(f.id) || 0) + 1);
+        }
+      }
     }
-    return [...counts.entries()]
-      .map(([name, count]) => ({ name, count }))
-      .sort((x, y) => y.count - x.count);
-  }, [cottages]);
+    return CURATED_AMENITY_FILTERS
+      .map((f) => ({
+        id: f.id,
+        name: locale === 'fr' ? f.fr : f.en,
+        count: counts.get(f.id) || 0,
+      }))
+      .filter((item) => item.count > 0);
+  }, [cottages, locale]);
 
   const filtersActive =
     filters.maxPrice != null ||
@@ -168,7 +191,10 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
     if (filters.amenities.length > 0) {
       list = list.filter(c => {
         const am = c.amenities || [];
-        return filters.amenities.every(a => am.includes(a));
+        return filters.amenities.every((id) => {
+          const pattern = CURATED_AMENITY_PATTERNS.get(id);
+          return pattern ? am.some((entry) => pattern.test(entry)) : am.includes(id);
+        });
       });
     }
     const sorted = [...list];
@@ -280,7 +306,7 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
                 onChange={(e) => setFilterProvince(e.target.value)}
                 className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
               >
-                <option value="all">{locale === 'fr' ? `Toutes les provinces (${totalFeaturedCount})` : `All Provinces (${totalFeaturedCount})`}</option>
+                <option value="all">{locale === 'fr' ? `Toutes les provinces (${(cottages || []).length})` : `All Provinces (${(cottages || []).length})`}</option>
                 {provinces.map(p => {
                   const names = locale === 'fr' ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
                   return (

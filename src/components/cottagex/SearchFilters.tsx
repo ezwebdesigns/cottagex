@@ -11,7 +11,7 @@ type Filters = {
 type SearchFiltersProps = {
   locale: string;
   priceCeil: number;
-  amenityOptions: { name: string; count: number }[];
+  amenityOptions: { id: string; name: string; count: number }[];
   filters: Filters;
   onChange: (f: Filters) => void;
   onReset: () => void;
@@ -97,15 +97,15 @@ export default function SearchFilters({
         <option value="rating-desc">{fr ? 'Mieux notés' : 'Top rated'}</option>
       </select>
 
-      {amenityOptions.slice(0, 6).map((a) => {
-        const on = filters.amenities.includes(a.name);
+      {amenityOptions.map((a) => {
+        const on = filters.amenities.includes(a.id);
         return (
           <button
-            key={a.name}
+            key={a.id}
             type="button"
-            onClick={() => toggleAmenity(a.name)}
+            onClick={() => toggleAmenity(a.id)}
             aria-pressed={on}
-            className={`px-4 py-2.5 rounded-full border text-sm font-medium transition-colors ${
+            className={`px-4 py-2.5 rounded-full border text-sm font-medium transition-colors cursor-pointer ${
               on
                 ? 'bg-[#0f51ec] text-white border-[#0f51ec]'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-[#0f51ec]/30'
