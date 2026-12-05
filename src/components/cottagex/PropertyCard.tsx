@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Star, Heart, MapPin, ArrowUpRight } from 'lucide-react';
+import { Heart, MapPin, ArrowUpRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 export type Chalet = {
@@ -102,9 +102,17 @@ export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, cat
           <MapPin className="w-3 h-3" />
           <span className="text-[10px] truncate">{chalet.location}</span>
         </div>
-        <div className="flex items-center mb-2">
+        <div className="flex items-center gap-0.5 mb-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Star key={i} className={`w-3 h-3 ${i < starCount ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}`} />
+            <svg
+              key={i}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className={`w-3.5 h-3.5 shrink-0 ${i < starCount ? 'text-amber-400' : 'text-slate-200'}`}
+              fill="currentColor"
+            >
+              <polygon points="12,1.2 15.09,8.26 22.8,9.12 17.02,14.22 18.67,21.8 12,17.9 5.33,21.8 6.98,14.22 1.2,9.12 8.91,8.26" />
+            </svg>
           ))}
           {chalet.reviews && chalet.reviews > 0 && (
             <span className="text-[10px] text-slate-400 ml-1">({t('properties.reviews', { count: chalet.reviews })})</span>

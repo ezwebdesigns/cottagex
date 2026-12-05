@@ -1,32 +1,59 @@
+import { useId } from 'react';
+
 type Props = { rating: number; size?: number };
 
-export default function StarRating({ rating, size = 11 }: Props) {
+const SHARP_STAR_POINTS =
+  '12,1.2 15.09,8.26 22.8,9.12 17.02,14.22 18.67,21.8 12,17.9 5.33,21.8 6.98,14.22 1.2,9.12 8.91,8.26';
+
+export default function StarRating({ rating, size = 12 }: Props) {
   const full = Math.floor(rating);
   const hasHalf = rating % 1 > 0;
-  const empty = 5 - full - (hasHalf ? 1 : 0);
-  const key = `star-${rating.toString().replace('.', '-')}`;
+  const empty = Math.max(0, 5 - full - (hasHalf ? 1 : 0));
+  const key = useId().replace(/:/g, '');
 
   return (
     <div className="flex items-center gap-0.5">
       {Array.from({ length: full }).map((_, i) => (
-        <svg key={`${key}-f${i}`} width={size} height={size} viewBox="0 0 24 24" fill="#ffcb00" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        <svg
+          key={`${key}-f${i}`}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="#fbbf24"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <polygon points={SHARP_STAR_POINTS} />
         </svg>
       ))}
       {hasHalf && (
-        <svg width={size} height={size} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+        >
           <defs>
             <linearGradient id={`${key}-half`}>
-              <stop offset="50%" stopColor="#ffcb00" />
-              <stop offset="50%" stopColor="transparent" />
+              <stop offset="50%" stopColor="#fbbf24" />
+              <stop offset="50%" stopColor="#e2e8f0" />
             </linearGradient>
           </defs>
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill={`url(#${key}-half)`} stroke="#ffcb00" strokeWidth={1} strokeLinejoin="miter"/>
+          <polygon points={SHARP_STAR_POINTS} fill={`url(#${key}-half)`} />
         </svg>
       )}
       {Array.from({ length: empty }).map((_, i) => (
-        <svg key={`${key}-e${i}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#ffcb00" strokeWidth={1} strokeLinejoin="miter" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        <svg
+          key={`${key}-e${i}`}
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="#e2e8f0"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <polygon points={SHARP_STAR_POINTS} />
         </svg>
       ))}
     </div>

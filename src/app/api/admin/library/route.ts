@@ -19,9 +19,14 @@ export async function POST(request: Request) {
   const unauthorized = await requireAuth();
   if (unauthorized) return unauthorized;
   try {
-    const embedded = findBase64Fields(Object.fromEntries(formData.entries()));
-    if (embedded.length) return NextResponse.json(base64Error(embedded), { status: 400 });
     const formData = await request.formData();
+    const stringFields: Record<string, string> = {};
+    for (const [key, val] of formData.entries()) {
+      if (typeof val === 'string') stringFields[key] = val;
+    }
+    const embedded = findBase64Fields(stringFields);
+    if (embedded.length) return NextResponse.json(base64Error(embedded), { status: 400 });
+
     const file = formData.get('file') as File | null;
     if (!file) return NextResponse.json({ error: 'No file' }, { status: 400 });
     if (!file.type.startsWith('image/')) return NextResponse.json({ error: 'Images only' }, { status: 400 });
@@ -32,7 +37,7 @@ export async function POST(request: Request) {
       access: 'public',
       addRandomSuffix: true,
       contentType: file.type,
-      storeId: process.env.VERCEL_BLOB_STORE_ID,
+      ...(process.env.VERCEL_BLOB_STORE_ID ? { storeId: process.env.VERCEL_BLOB_STORE_ID } : {}),
     });
 
     const [image] = await db.insert(libraryImages).values({
@@ -45,8 +50,12 @@ export async function POST(request: Request) {
     try { await invalidateSettings(); } catch {}
     revalidatePath('/', 'layout');
     return NextResponse.json({ image }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: 'Upload error' }, { status: 500 });
+  } catch (error) {
+    console.error('POST /api/admin/library failed:', error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Upload error' },
+      { status: 500 },
+    );
   }
 }
 

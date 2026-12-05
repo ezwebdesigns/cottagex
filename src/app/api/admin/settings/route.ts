@@ -36,7 +36,16 @@ export async function GET(request: Request) {
     const [row] = await db.select().from(siteSettings).where(
       and(eq(siteSettings.section, section!), eq(siteSettings.locale, locale))
     );
-    return NextResponse.json({ data: row?.data ?? null });
+    if (row?.data != null) {
+      return NextResponse.json({ data: row.data });
+    }
+    if (locale !== 'en') {
+      const [enRow] = await db.select().from(siteSettings).where(
+        and(eq(siteSettings.section, section!), eq(siteSettings.locale, 'en'))
+      );
+      return NextResponse.json({ data: enRow?.data ?? null });
+    }
+    return NextResponse.json({ data: null });
   } catch {
     return NextResponse.json({ data: null });
   }
@@ -68,6 +77,26 @@ export async function PUT(request: Request) {
     // Server-side invalidation (best-effort): the admin UI also calls
     // /api/admin/cache/invalidate, but the save must not depend on it.
     try { await invalidateSettings(); } catch {}
+    // Sync shared brand assets (logo & favicon) to the sibling locale row if it exists.
+    if (section === 'general' && data && typeof data === 'object') {
+      try {
+        const siblingLocale = (locale || 'en') === 'fr' ? 'en' : 'fr';
+        const [siblingRow] = await db.select().from(siteSettings).where(
+          and(eq(siteSettings.section, 'general'), eq(siteSettings.locale, siblingLocale))
+        ).limit(1);
+        if (siblingRow?.data && typeof siblingRow.data === 'object') {
+          const updatedSibling = {
+            ...(siblingRow.data as Record<string, any>),
+            ...(data.logo !== undefined ? { logo: data.logo } : {}),
+            ...(data.favicon !== undefined ? { favicon: data.favicon } : {}),
+          };
+          await db.update(siteSettings)
+            .set({ data: updatedSibling })
+            .where(and(eq(siteSettings.section, 'general'), eq(siteSettings.locale, siblingLocale)));
+          try { await invalidateSettings(); } catch {}
+        }
+      } catch {}
+    }
     // Auto-translate: an EN save creates the missing FR sibling via DeepL
     // (best-effort, budget-guarded, never breaks the save itself).
     let autoTranslated: string | null = null;

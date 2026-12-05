@@ -12,6 +12,7 @@ type ImageUploaderProps = {
 
 export default function ImageUploader({ value, onChange, label }: ImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -28,6 +29,7 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -39,9 +41,13 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
         } else {
           onChange(data.image?.url || '');
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setUploadError(errData.error || `Upload failed (${res.status})`);
       }
     } catch (err) {
       console.error('Upload error:', err);
+      setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -54,7 +60,7 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
       <div className="flex items-start gap-4">
         <div className="w-24 h-24 rounded-2xl border border-slate-200/80 overflow-hidden flex-shrink-0 bg-[#f8faff] flex items-center justify-center">
           {previewUrl ? (
-            <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" loading="lazy" />
+            <img src={previewUrl} alt="Preview" className="w-full h-full object-contain p-1" loading="lazy" />
           ) : (
             <span className="text-slate-300 text-xs text-center px-2">No image</span>
           )}
@@ -65,6 +71,9 @@ export default function ImageUploader({ value, onChange, label }: ImageUploaderP
             {uploading ? 'Uploading...' : 'Upload'}
             <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
           </label>
+          {uploadError && (
+            <p className="text-xs text-red-600 font-medium">{uploadError}</p>
+          )}
           {value && (
             <button type="button" onClick={() => onChange('')} className="text-xs text-red-500 hover:text-red-700 font-semibold text-left cursor-pointer">
               Remove image
