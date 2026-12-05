@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     const cottages = await getCottages({
       slug,
       province,
-      limit,
+      limit: Math.min(limit, 48),
       sort,
       categories: category ? [category] : [],
       featuredOnly,

@@ -193,6 +193,199 @@ async function fetchCottagesFromDB(opts) {
 const VALID_SORTS = new Set(['rating', 'price', 'newest'])
 const MAX_LIMIT = 48
 
+function buildSearchWhere(opts) {
+  const conditions = ['is_hidden = false', 'available = true']
+  const params = []
+  let i = 1
+
+  if (opts.affiliateOnly) {
+    conditions.push('affiliate_url IS NOT NULL')
+  }
+  if (opts.province) {
+    const provinceValues = getProvinceQueryValues(opts.province)
+    if (provinceValues.length === 1) {
+      conditions.push(`province = $${i++}`)
+      params.push(provinceValues[0])
+    } else if (provinceValues.length > 1) {
+      conditions.push(`province = ANY($${i++}::text[])`)
+      params.push(provinceValues)
+    }
+  }
+  if (opts.slug && opts.slug !== 'canada') {
+    conditions.push(`slug = $${i++}`)
+    params.push(opts.slug)
+  }
+  if (opts.featuredOnly !== false) {
+    conditions.push('is_featured = true')
+  }
+  for (const cat of opts.categories || []) {
+    if (CATEGORY_CONDITIONS[cat]) {
+      conditions.push(CATEGORY_CONDITIONS[cat])
+    }
+  }
+  if (opts.maxPrice != null && opts.maxPrice > 0) {
+    conditions.push(`price_cad > 0 AND price_cad <= $${i++}`)
+    params.push(opts.maxPrice)
+  }
+  if (opts.minBedrooms != null && opts.minBedrooms > 0) {
+    conditions.push(`bedrooms >= $${i++}`)
+    params.push(opts.minBedrooms)
+  }
+
+  return { where: conditions.join(' AND '), params, nextIndex: i }
+}
+
+export async function getSearchCottagesPage(opts = {}) {
+  const cats = Array.isArray(opts.categories)
+    ? [...new Set(opts.categories)].filter((c) => CATEGORY_CONDITIONS[c]).sort()
+    : []
+  const pageSize = Math.min(Math.max(parseInt(opts.pageSize) || 24, 1), MAX_LIMIT)
+  const page = Math.max(parseInt(opts.page) || 1, 1)
+  const rawMax = opts.maxPrice != null ? parseInt(opts.maxPrice) : NaN
+  const maxPrice = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : null
+  const rawBeds = opts.minBedrooms != null ? parseInt(opts.minBedrooms) : NaN
+  const minBedrooms = Number.isFinite(rawBeds) && rawBeds > 0 ? rawBeds : null
+
+  const normalized = {
+    province: normalizeProvinceFilter(opts.province) || null,
+    slug: opts.slug ? String(opts.slug).trim() || null : null,
+    categories: cats,
+    sort: VALID_SORTS.has(opts.sort) ? opts.sort : 'rating',
+    featuredOnly: opts.featuredOnly !== false,
+    affiliateOnly: !!opts.affiliateOnly,
+    maxPrice,
+    minBedrooms,
+    page,
+    pageSize,
+  }
+
+  const runQuery = async () => {
+    const { where, params, nextIndex } = buildSearchWhere(normalized)
+    const orderBy = normalized.sort === 'price'
+      ? 'price_cad ASC NULLS LAST'
+      : normalized.sort === 'newest'
+        ? 'created_at DESC NULLS LAST'
+        : 'rating DESC NULLS LAST'
+
+    const offset = (normalized.page - 1) * normalized.pageSize
+    const dataQuery = `
+      SELECT
+        id, slug, province, city, name, type, source, thumbnail,
+        NULLIF(photos::text, '')::jsonb ->> 0 AS cover_photo,
+        lat, lng, price_cad, rating, reviews, sleeps, bedrooms, bathrooms,
+        google_link, affiliate_url
+      FROM affiliatecottages
+      WHERE ${where}
+      ORDER BY ${orderBy}
+      LIMIT $${nextIndex} OFFSET $${nextIndex + 1}
+    `
+    const countQuery = `SELECT COUNT(*)::int AS total FROM affiliatecottages WHERE ${where}`
+
+    let client
+    try {
+      client = await getPool().connect()
+      const [dataRes, countRes] = await Promise.all([
+        client.query(dataQuery, [...params, normalized.pageSize, offset]),
+        client.query(countQuery, params),
+      ])
+      const cottages = dataRes.rows.map(row => ({
+        id: row.id,
+        slug: row.slug,
+        province: row.province,
+        city: row.city,
+        name: row.name,
+        type: row.type,
+        source: row.source,
+        thumbnail: row.thumbnail,
+        photos: row.cover_photo ? [row.cover_photo] : [],
+        lat: row.lat != null && row.lat !== '' ? parseFloat(row.lat) : null,
+        lng: row.lng != null && row.lng !== '' ? parseFloat(row.lng) : null,
+        price_cad: row.price_cad ? parseInt(row.price_cad) : null,
+        rating: row.rating ? parseFloat(row.rating) : null,
+        reviews: row.reviews ? parseInt(row.reviews) : null,
+        sleeps: row.sleeps ? parseInt(row.sleeps) : null,
+        bedrooms: row.bedrooms ? parseInt(row.bedrooms) : null,
+        bathrooms: row.bathrooms ? parseInt(row.bathrooms) : null,
+        google_link: row.google_link,
+        affiliate_url: row.affiliate_url,
+      }))
+      return {
+        cottages,
+        total: countRes.rows[0]?.total ?? 0,
+        page: normalized.page,
+        pageSize: normalized.pageSize,
+      }
+    } finally {
+      if (client) client.release()
+    }
+  }
+
+  // Only cache clean paginated route views (never pollute Redis with arbitrary slider values).
+  const isCacheable = maxPrice == null && minBedrooms == null && page <= 15
+  if (!isCacheable) return runQuery()
+
+  const parts = ['search-page:v1']
+  if (normalized.slug && normalized.slug !== 'canada') parts.push(`slug:${normalized.slug}`)
+  if (normalized.province) parts.push(`prov:${normalized.province}`)
+  if (normalized.categories.length) parts.push(`cats:${normalized.categories.join(',')}`)
+  parts.push(`sort:${normalized.sort}`, `feat:${normalized.featuredOnly}`, `p:${normalized.page}`, `ps:${normalized.pageSize}`)
+  return getCached(parts.join(':'), runQuery, 86400, { emptyTtlSeconds: 60 })
+}
+
+export async function getSearchFacets(opts = {}) {
+  const cats = Array.isArray(opts.categories)
+    ? [...new Set(opts.categories)].filter((c) => CATEGORY_CONDITIONS[c]).sort()
+    : []
+  const normalized = {
+    province: normalizeProvinceFilter(opts.province) || null,
+    slug: opts.slug && opts.slug !== 'canada' ? String(opts.slug).trim() || null : null,
+    categories: cats,
+    featuredOnly: opts.featuredOnly !== false,
+    affiliateOnly: !!opts.affiliateOnly,
+    isProvincePage: !!opts.isProvincePage,
+  }
+
+  const parts = ['search-facets:v1']
+  if (normalized.slug) parts.push(`slug:${normalized.slug}`)
+  if (normalized.province) parts.push(`prov:${normalized.province}`)
+  if (normalized.categories.length) parts.push(`cats:${normalized.categories.join(',')}`)
+  parts.push(`feat:${normalized.featuredOnly}`, `isProv:${normalized.isProvincePage}`)
+
+  return getCached(parts.join(':'), async () => {
+    const { where, params } = buildSearchWhere(normalized)
+    let client
+    try {
+      client = await getPool().connect()
+      const [aggRes, facetRes] = await Promise.all([
+        client.query(
+          `SELECT COUNT(*)::int AS total, MAX(price_cad)::int AS max_price FROM affiliatecottages WHERE ${where}`,
+          params,
+        ),
+        normalized.isProvincePage
+          ? client.query(
+              `SELECT slug, COUNT(*)::int AS count FROM affiliatecottages WHERE ${where} AND slug IS NOT NULL AND slug <> '' GROUP BY slug ORDER BY slug ASC`,
+              params,
+            )
+          : client.query(
+              `SELECT province AS name, COUNT(*)::int AS count FROM affiliatecottages WHERE ${where} AND province IS NOT NULL AND province <> '' GROUP BY province ORDER BY province ASC`,
+              params,
+            ),
+      ])
+      const total = aggRes.rows[0]?.total ?? 0
+      const rawMax = aggRes.rows[0]?.max_price ?? 0
+      const priceCeil = rawMax > 0 ? Math.max(100, Math.ceil(rawMax / 50) * 50) : 1000
+      return {
+        total,
+        priceCeil,
+        provinces: normalized.isProvincePage ? [] : facetRes.rows,
+        cities: normalized.isProvincePage ? facetRes.rows : [],
+      }
+    } finally {
+      if (client) client.release()
+    }
+  }, 86400, { emptyTtlSeconds: 60 })
+}
+
 export async function getCottages(opts = {}) {
   // Normalize BEFORE key building + fetch: bounds cache cardinality
   // (unknown slugs/cats/sorts/limits used to create unique 24h keys

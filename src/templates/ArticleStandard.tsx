@@ -13,6 +13,7 @@ import { qualifyExternalLinks } from '@/lib/qualify-links';
 import { getCottagesForShortcode, parseSplitShortcode } from '@/lib/shortcode-cottages';
 
 const shortcodeRegex = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?(?:,\s*(cards|grid|list))?\]/;
+const EDITORIAL_AVATAR = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100&h=100';
 
 function renderParagraph(text: string, key: number, cottagesMap?: Map<string, any[]>) {
   if (!shortcodeRegex.test(text)) {
@@ -111,12 +112,12 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
         <span className="text-xs font-bold text-[#0f51ec] uppercase tracking-wider bg-blue-50 px-3 py-1 rounded-full">
           {article.category}
         </span>
-        <h1 className="text-3xl md:text-5xl font-bold text-[#191e3b] mt-4 mb-6 leading-tight">
+        <h1 className="text-3xl md:text-5xl font-bold text-[#0f51ec] mt-4 mb-6 leading-tight">
           {article.title}
         </h1>
         <div className="flex items-center gap-6 text-sm text-slate-500 border-y border-slate-100 py-4">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-xs font-bold text-[#0f51ec]">EC</span>
+            <img src={EDITORIAL_AVATAR} alt={displayAuthor} className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" />
             <span className="font-medium text-slate-700">{displayAuthor}</span>
           </div>
           <div className="flex items-center gap-4 border-l border-slate-200 pl-6">

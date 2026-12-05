@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useMemo } from 'react';
 import { MapPin, ChevronDown, Waves, Trees, Compass, Mountain } from 'lucide-react';
@@ -105,7 +105,7 @@ export default function LocationTemplate({ locale, slug, pageData, name: namePro
       )}
 
       <section className="relative h-64 sm:h-96 overflow-hidden">
-        <Image src={heroImage} alt={heroImageAlt} fill className="object-cover" sizes="100vw" priority />
+        <Image src={heroImage} alt={heroImageAlt} fill quality={95} className="object-cover object-center" sizes="100vw" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-[#191e3b]/90 via-[#191e3b]/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 px-4 sm:px-6 lg:px-8 pb-8">
           <div className="text-white">
@@ -119,35 +119,51 @@ export default function LocationTemplate({ locale, slug, pageData, name: namePro
         </div>
       </section>
 
-      {introDesc && (
-        <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#f8fafc]">
-          <div className="flex flex-col lg:flex-row items-start gap-8 lg:gap-16">
-            <div className="w-full lg:w-[55%]">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#0f51ec] mb-3">{t('destination.overview')}</h2>
-              {introSubtitle && <p className="text-base font-medium text-[#191e3b] mb-3">{introSubtitle}</p>}
-              <p className="text-base sm:text-lg text-[#191e3b] leading-relaxed" style={{ lineHeight: 1.8 }}>{introDesc}</p>
-            </div>
-            {highlights.length > 0 && (
-              <div className="w-full lg:w-[45%]">
+      {introDesc && (() => {
+        const introImage = intro.image || ld.learnMore?.image || chaletCards[0]?.image || heroImage;
+        const introImageAlt = intro.imageAlt || highlightsTitle || locName;
+        return (
+          <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-[#f8fafc]">
+            <div className="flex flex-col lg:flex-row items-stretch gap-8 lg:gap-12">
+              <div className="w-full lg:w-[48%] flex flex-col justify-center">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-[#0f51ec] mb-3">{t('destination.overview')}</h2>
+                {introSubtitle && <p className="text-base font-medium text-[#191e3b] mb-3">{introSubtitle}</p>}
+                <p className="text-base sm:text-lg text-[#191e3b] leading-relaxed" style={{ lineHeight: 1.8 }}>{introDesc}</p>
+              </div>
+              <div className="w-full lg:w-[52%] flex flex-col">
                 {highlightsTitle && <h3 className="text-base font-bold text-[#191e3b] mb-3">{highlightsTitle}</h3>}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {highlights.map((item: any, i: number) => (
-                  <div key={i} className="bg-[#191e3b] p-4 sm:p-5 rounded-2xl flex flex-col items-start justify-center gap-3 text-left">
-                    <div className="p-2.5 bg-white text-[#0f51ec] rounded-xl shrink-0">
-                      {highlightIconMap[item.icon] || <Compass size={18} />}
+                <div className={`grid grid-cols-1 ${highlights.length > 0 ? 'sm:grid-cols-2' : ''} gap-4 flex-1 items-stretch`}>
+                  {highlights.length > 0 && (
+                    <div className="flex flex-col gap-3 justify-between">
+                      {highlights.map((item: any, i: number) => (
+                        <div key={i} className="bg-[#191e3b] p-4 rounded-2xl flex flex-col justify-center gap-2 text-left flex-1">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-white text-[#0f51ec] rounded-xl shrink-0">
+                              {highlightIconMap[item.icon] || <Compass size={18} />}
+                            </div>
+                            <span className="font-bold text-sm text-white leading-snug">{item.title}</span>
+                          </div>
+                          {item.description && (
+                            <p className="text-white/70 text-xs leading-relaxed text-left">{item.description}</p>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <div>
-                      <span className="font-bold text-sm text-white mb-0.5 block">{item.title}</span>
-                      <p className="text-white/60 text-xs leading-relaxed text-left">{item.description}</p>
-                    </div>
+                  )}
+                  <div className="relative min-h-[220px] rounded-2xl overflow-hidden shadow-sm bg-slate-200">
+                    <img
+                      src={introImage}
+                      alt={introImageAlt}
+                      className="w-full h-full object-cover sm:absolute sm:inset-0"
+                      loading="lazy"
+                    />
                   </div>
-                ))}
                 </div>
               </div>
-            )}
-          </div>
-        </section>
-      )}
+            </div>
+          </section>
+        );
+      })()}
 
       {chaletCards.length > 0 && (
         <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
@@ -205,9 +221,13 @@ export default function LocationTemplate({ locale, slug, pageData, name: namePro
       )}
 
       {ld.about?.title && ld.about?.content && (
-        <section className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 bg-[#f8fafc]">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#191e3b] mb-6" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>{ld.about.title}</h2>
-          <p className="text-justify text-slate-700 max-w-5xl" style={{ lineHeight: 1.8 }}>{ld.about.content}</p>
+        <section className="px-4 sm:px-6 lg:px-8 py-8 sm:py-12 bg-[#f8fafc]">
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#191e3b] mb-4" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>{ld.about.title}</h2>
+          <div className="w-full space-y-4 text-justify text-slate-700" style={{ lineHeight: 1.8 }}>
+            {String(ld.about.content).split(/\n\n+/).filter(Boolean).map((para, idx) => (
+              <p key={idx}>{para}</p>
+            ))}
+          </div>
         </section>
       )}
 

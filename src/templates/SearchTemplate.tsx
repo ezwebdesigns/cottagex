@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Home as HomeIcon, Sailboat, Bath, Users, Gem, PawPrint, Heart, Trees, TreePine, Umbrella, Building2, Snowflake, Waves, Footprints, Mountain, Kayak } from 'lucide-react';
+import { useMemo, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { Home as HomeIcon, Sailboat, Bath, Users, Gem, PawPrint, Heart, Trees, TreePine, Umbrella, Building2, Snowflake, Waves, Footprints, Mountain, Kayak, ChevronLeft, ChevronRight } from 'lucide-react';
 import PropertyCard from '@/components/cottagex/PropertyCard';
 import CTASection from '@/components/cottagex/CTASection';
 import SearchFaq from '@/components/cottagex/SearchFaq';
-import SearchFilters, { EMPTY_FILTERS } from '@/components/cottagex/SearchFilters';
+import SearchFilters from '@/components/cottagex/SearchFilters';
 import MapSection from '@/components/cottagex/MapSection';
 import SearchInspirations from '@/components/cottagex/SearchInspirations';
 import CategoryScroller from '@/components/cottagex/CategoryScroller';
@@ -38,6 +39,7 @@ const PROVINCE_NAMES: Record<string, string> = {
   manitoba: 'Manitoba',
   saskatchewan: 'Saskatchewan',
   pei: 'Prince Edward Island',
+  'prince-edward-island': 'Prince Edward Island',
   newfoundland: 'Newfoundland and Labrador',
 };
 
@@ -51,41 +53,75 @@ const PROVINCE_NAMES_FR: Record<string, string> = {
   manitoba: 'Manitoba',
   saskatchewan: 'Saskatchewan',
   pei: 'Île-du-Prince-Édouard',
+  'prince-edward-island': 'Île-du-Prince-Édouard',
   newfoundland: 'Terre-Neuve-et-Labrador',
 };
 
-const CURATED_AMENITY_FILTERS = [
-  { id: 'hot-tub', en: 'Hot tub', fr: 'Spa', pattern: /hot.?tub|bain.?[aà].?remous|\bspa\b|jacuzzi/i },
-  { id: 'fireplace', en: 'Fireplace', fr: 'Foyer', pattern: /fireplace|chemin[eé]e|foyer/i },
-  { id: 'pet-friendly', en: 'Pet-friendly', fr: 'Animaux acceptés', pattern: /pet.?friendly|pets?.?allowed|animaux/i },
-  { id: 'wifi', en: 'Wi-Fi', fr: 'Wi-Fi', pattern: /wi-?fi/i },
-  { id: 'air-conditioning', en: 'Air conditioning', fr: 'Climatisation', pattern: /air.?conditioning|climatis/i },
-  { id: 'pool', en: 'Pool', fr: 'Piscine', pattern: /\bpool\b|piscine/i },
-  { id: 'kid-friendly', en: 'Kid friendly', fr: 'Famille', pattern: /kid.?friendly|family|enfant/i },
-] as const;
+const DESTINATION_LABELS: Record<string, string> = {
+  'mont-tremblant': 'Mont-Tremblant',
+  'ste-adele': 'Ste-Adèle',
+  'saint-sauveur': 'Saint-Sauveur',
+  'saguenay-lac-st-jean': 'Saguenay–Lac-Saint-Jean',
+  'eastern-townships': 'Eastern Townships',
+  'pei-north-shore': 'PEI North Shore',
+  'pei-points-east': 'PEI Points East',
+  'victoria-pei': 'Victoria (PEI)',
+  'south-shore-ns': 'South Shore (NS)',
+  'yarmouth-ns': 'Yarmouth (NS)',
+  'moncton-nb': 'Moncton (NB)',
+  'sussex-nb': 'Sussex (NB)',
+  'gull-lake-ab': 'Gull Lake (AB)',
+  'st-andrews': 'St. Andrews',
+};
 
-const CURATED_AMENITY_PATTERNS = new Map<string, RegExp>(
-  CURATED_AMENITY_FILTERS.map((f) => [f.id, f.pattern]),
-);
+const ACRONYMS = new Set(['pei', 'ns', 'nb', 'ab', 'bc']);
+
+function formatDestinationSlug(raw: string): string {
+  const key = raw.trim().toLowerCase();
+  if (DESTINATION_LABELS[key]) return DESTINATION_LABELS[key];
+  return key
+    .split('-')
+    .filter(Boolean)
+    .map((w) => (ACRONYMS.has(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ');
+}
+
+function toSlugKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, '-');
+}
+
+function buildPageList(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | 'ellipsis')[] = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+  if (left > 2) pages.push('ellipsis');
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < total - 1) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
 
 interface Cottage {
-  id: number;
+  id: number | string;
+  slug?: string | null;
   name: string;
   city?: string | null;
   province: string;
-  price_cad: number;
-  rating: number;
-  reviews: number;
-  type: string;
-  thumbnail: string;
+  price_cad: number | null;
+  rating: number | null;
+  reviews: number | null;
+  type: string | null;
+  thumbnail: string | null;
   photos: string[];
-  amenities: string[];
-  affiliate_url: string;
-  google_link: string;
-  source: string;
-  bedrooms: number;
-  bathrooms: number;
-  sleeps: number;
+  affiliate_url: string | null;
+  google_link: string | null;
+  source: string | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  sleeps: number | null;
   lat?: number | null;
   lng?: number | null;
 }
@@ -93,9 +129,16 @@ interface Cottage {
 interface Category {
   id: string;
   label: string;
-  icon: string;
+  icon?: string;
   link: string;
 }
+
+type SearchFacets = {
+  total: number;
+  priceCeil: number;
+  provinces: { name: string; count: number }[];
+  cities: { slug: string; count: number }[];
+};
 
 type SearchTemplateProps = {
   locale: string;
@@ -108,11 +151,41 @@ type SearchTemplateProps = {
   faqProvince?: string;
   searchInspirations?: Record<string, unknown>;
   cottages?: Cottage[];
+  totalCount?: number;
+  currentPage?: number;
+  pageSize?: number;
+  facets?: SearchFacets;
+  activeProvince?: string;
+  activeCity?: string;
+  activeMaxPrice?: number | null;
+  activeMinBedrooms?: number | null;
   categories?: Category[];
-  totalFeaturedCount?: number;
 };
 
-export default function SearchTemplate({ locale, slug, hero, searchResults, searchCTA, searchFaq, faqLocation, faqProvince, searchInspirations, cottages, categories, totalFeaturedCount }: SearchTemplateProps) {
+export default function SearchTemplate({
+  locale,
+  slug,
+  hero,
+  searchResults,
+  searchCTA,
+  searchFaq,
+  faqLocation,
+  faqProvince,
+  searchInspirations,
+  cottages = [],
+  totalCount,
+  currentPage = 1,
+  pageSize = 24,
+  facets,
+  activeProvince = 'all',
+  activeCity = 'all',
+  activeMaxPrice = null,
+  activeMinBedrooms = null,
+  categories,
+}: SearchTemplateProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
   const segments = slug.split('/').filter(Boolean);
   const lastSegment = segments[segments.length - 1] || '';
   const fallbackName = lastSegment.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -125,89 +198,56 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
 
   const isProvincePage = segments.some(seg => PROVINCE_SLUGS.has(seg));
 
-  const [filterProvince, setFilterProvince] = useState('all');
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-
   const heroTitle = (hero?.title as string) || (locName ? `${locName} Cottages` : 'Search Cottages');
   const heroSubtitle = (hero?.subtitle as string) || '';
 
-  const priceCeil = useMemo(() => {
-    const prices = (cottages || []).map((c) => c.price_cad || 0).filter((p) => p > 0);
-    if (!prices.length) return 1000;
-    return Math.ceil(Math.max(...prices) / 50) * 50;
-  }, [cottages]);
+  const basePath = `/${locale}/search${slug ? `/${slug}` : ''}`;
 
-  const amenityOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const c of cottages || []) {
-      const am = c.amenities || [];
-      for (const f of CURATED_AMENITY_FILTERS) {
-        if (am.some((entry) => f.pattern.test(entry))) {
-          counts.set(f.id, (counts.get(f.id) || 0) + 1);
-        }
-      }
-    }
-    return CURATED_AMENITY_FILTERS
-      .map((f) => ({
-        id: f.id,
-        name: locale === 'fr' ? f.fr : f.en,
-        count: counts.get(f.id) || 0,
-      }))
-      .filter((item) => item.count > 0);
-  }, [cottages, locale]);
+  const navigateWithParams = (
+    patch: {
+      province?: string;
+      city?: string;
+      maxPrice?: number | null;
+      bedrooms?: number | null;
+      page?: number;
+    },
+    scrollTop = false,
+  ) => {
+    const nextProvince = patch.province !== undefined ? patch.province : activeProvince;
+    const nextCity = patch.city !== undefined ? patch.city : activeCity;
+    const nextMaxPrice = patch.maxPrice !== undefined ? patch.maxPrice : activeMaxPrice;
+    const nextBedrooms = patch.bedrooms !== undefined ? patch.bedrooms : activeMinBedrooms;
+    const nextPage = patch.page !== undefined ? patch.page : 1;
 
-  const filtersActive =
-    filters.maxPrice != null ||
-    filters.minRating != null ||
-    filters.minBedrooms != null ||
-    filters.amenities.length > 0 ||
-    filters.sort !== 'featured';
+    const qs = new URLSearchParams();
+    if (!isProvincePage && nextProvince && nextProvince !== 'all') {
+      qs.set('province', nextProvince);
+    }
+    if (isProvincePage && nextCity && nextCity !== 'all') {
+      qs.set('city', nextCity);
+    }
+    if (nextMaxPrice != null && nextMaxPrice > 0) {
+      qs.set('maxPrice', String(nextMaxPrice));
+    }
+    if (nextBedrooms != null && nextBedrooms > 0) {
+      qs.set('bedrooms', String(nextBedrooms));
+    }
+    if (nextPage > 1) {
+      qs.set('page', String(nextPage));
+    }
 
-  const provinceCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const c of cottages || []) {
-      const p = c.province || '(none)';
-      counts[p] = (counts[p] || 0) + 1;
+    const q = qs.toString();
+    const targetUrl = q ? `${basePath}?${q}` : basePath;
+    startTransition(() => {
+      router.push(targetUrl, { scroll: false });
+    });
+    if (scrollTop && typeof document !== 'undefined') {
+      document.getElementById('search-results-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    return counts;
-  }, [cottages]);
-
-  const provinces = Object.keys(provinceCounts).sort();
-
-  const visibleCottages = useMemo(() => {
-    let list = cottages || [];
-    if (filterProvince !== 'all') {
-      list = list.filter(c => (c.province || '(none)') === filterProvince);
-    }
-    if (filters.maxPrice != null) {
-      list = list.filter(c => (c.price_cad || 0) > 0 && (c.price_cad || 0) <= filters.maxPrice!);
-    }
-    if (filters.minRating != null) {
-      list = list.filter(c => (c.rating || 0) >= filters.minRating!);
-    }
-    if (filters.minBedrooms != null) {
-      list = list.filter(c => (c.bedrooms || 0) >= filters.minBedrooms!);
-    }
-    if (filters.amenities.length > 0) {
-      list = list.filter(c => {
-        const am = c.amenities || [];
-        return filters.amenities.every((id) => {
-          const pattern = CURATED_AMENITY_PATTERNS.get(id);
-          return pattern ? am.some((entry) => pattern.test(entry)) : am.includes(id);
-        });
-      });
-    }
-    const sorted = [...list];
-    if (filters.sort === 'price-asc') {
-      sorted.sort((a, b) => (a.price_cad || Infinity) - (b.price_cad || Infinity));
-    } else if (filters.sort === 'rating-desc') {
-      sorted.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    }
-    return sorted;
-  }, [cottages, filterProvince, filters]);
+  };
 
   const resultCards = useMemo(() => {
-    return (visibleCottages || []).map(c => ({
+    return (cottages || []).map(c => ({
       id: String(c.id),
       name: c.name,
       location: formatCottageLocation(c.city, c.province),
@@ -217,16 +257,39 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
       reviews: c.reviews || 0,
       badge: c.type || 'Featured',
       image: c.thumbnail || (Array.isArray(c.photos) && c.photos[0]) || 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80',
-      description: Array.isArray(c.amenities) ? c.amenities.slice(0, 3).join(' • ') : '',
+      description: '',
       vrboUrl: c.affiliate_url || c.google_link || '#',
-      source: c.source,
+      source: c.source || undefined,
       beds: c.bedrooms || 0,
       baths: c.bathrooms || 0,
       guests: c.sleeps || 0,
       lat: c.lat ?? null,
       lng: c.lng ?? null,
     }));
-  }, [visibleCottages]);
+  }, [cottages]);
+
+  const effectiveTotal = totalCount ?? resultCards.length;
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = startIdx + resultCards.length;
+  const pageButtons = buildPageList(safePage, totalPages);
+
+  const isFr = locale === 'fr';
+  const facetProvinces = facets?.provinces ?? [];
+  const facetCities = facets?.cities ?? [];
+  const facetTotal = facets?.total ?? effectiveTotal;
+  const priceCeil = facets?.priceCeil ?? 1000;
+
+  const normalizedActiveProvince = activeProvince !== 'all' ? toSlugKey(activeProvince) : 'all';
+  const showProvinceDropdown = !isProvincePage && facetProvinces.length > 1;
+  const showCityDropdown = isProvincePage && facetCities.length > 1;
+
+  const filtersActive =
+    activeMaxPrice != null ||
+    activeMinBedrooms != null ||
+    normalizedActiveProvince !== 'all' ||
+    activeCity !== 'all';
 
   return (
     <div className="min-h-screen bg-white">
@@ -238,7 +301,7 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
       {(cottages || []).length > 0 && (
         <ItemListSchema
           url={`https://chaletexpress.com/${locale}/search/${slug}`}
-          items={(cottages || []).map((c) => ({
+          items={(cottages || []).slice(0, 24).map((c) => ({
             name: c.name,
             image: c.thumbnail || (Array.isArray(c.photos) && c.photos[0]) || undefined,
             url: c.affiliate_url || c.google_link || undefined,
@@ -286,56 +349,159 @@ export default function SearchTemplate({ locale, slug, hero, searchResults, sear
         </section>
       )}
 
-      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-white">
+      <section id="search-results-section" className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-8">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#191e3b]" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
-              {resultCards.length > 0
-                ? ((searchResults?.title as string) || (locale === 'fr'
-                  ? `${resultCards.length} résultat${resultCards.length > 1 ? 's' : ''} trouvé${resultCards.length > 1 ? 's' : ''}`
-                  : `${resultCards.length} result${resultCards.length > 1 ? 's' : ''} found`))
-                : (locale === 'fr' ? 'Aucun résultat' : 'No results found')}
+              {effectiveTotal > 0
+                ? ((searchResults?.title as string) || (isFr
+                  ? `${effectiveTotal} résultat${effectiveTotal > 1 ? 's' : ''} trouvé${effectiveTotal > 1 ? 's' : ''}`
+                  : `${effectiveTotal} result${effectiveTotal > 1 ? 's' : ''} found`))
+                : (isFr ? 'Aucun résultat' : 'No results found')}
             </h2>
-            <p className="text-sm text-slate-500 mt-1">{(searchResults?.subtitle as string) || locName || (locale === 'fr' ? 'Toutes les destinations' : 'All locations')}</p>
+            <p className="text-sm text-slate-500 mt-1">{(searchResults?.subtitle as string) || locName || (isFr ? 'Toutes les destinations' : 'All locations')}</p>
           </div>
-          {!isProvincePage && provinces.length > 1 && (
+
+          {showProvinceDropdown && (
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-500">{locale === 'fr' ? 'Trier par destination' : 'Sort by Destination'}</span>
+              <span className="text-sm font-medium text-slate-500">
+                {isFr ? 'Trier par destination' : 'Sort by Destination'}
+              </span>
               <select
-                value={filterProvince}
-                onChange={(e) => setFilterProvince(e.target.value)}
-                className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec]"
+                value={normalizedActiveProvince}
+                disabled={isPending}
+                onChange={(e) => navigateWithParams({ province: e.target.value, page: 1 })}
+                aria-label={isFr ? 'Trier par province' : 'Sort by province'}
+                className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60"
               >
-                <option value="all">{locale === 'fr' ? `Toutes les provinces (${(cottages || []).length})` : `All Provinces (${(cottages || []).length})`}</option>
-                {provinces.map(p => {
-                  const names = locale === 'fr' ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
+                <option value="all">
+                  {isFr
+                    ? `Toutes les provinces (${facetTotal})`
+                    : `All Provinces (${facetTotal})`}
+                </option>
+                {facetProvinces.map((p) => {
+                  const key = toSlugKey(p.name);
+                  const names = isFr ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
                   return (
-                    <option key={p} value={p}>{names[p] || p.charAt(0).toUpperCase() + p.slice(1)} ({provinceCounts[p]})</option>
+                    <option key={p.name} value={key}>
+                      {names[key] || p.name} ({p.count})
+                    </option>
                   );
                 })}
               </select>
             </div>
           )}
+
+          {showCityDropdown && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-slate-500">
+                {isFr ? 'Trier par destination' : 'Sort by Destination'}
+              </span>
+              <select
+                value={activeCity}
+                disabled={isPending}
+                onChange={(e) => navigateWithParams({ city: e.target.value, page: 1 })}
+                aria-label={isFr ? 'Trier par ville' : 'Sort by city'}
+                className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60"
+              >
+                <option value="all">
+                  {isFr
+                    ? `Toutes les villes (${facetTotal})`
+                    : `All Cities (${facetTotal})`}
+                </option>
+                {facetCities.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {formatDestinationSlug(c.slug)} ({c.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
+
         <div className="mb-8">
           <SearchFilters
             locale={locale}
             priceCeil={priceCeil}
-            amenityOptions={amenityOptions}
-            filters={filters}
-            onChange={setFilters}
-            onReset={() => {
-              setFilters(EMPTY_FILTERS);
-              setFilterProvince('all');
-            }}
-            isActive={filtersActive || filterProvince !== 'all'}
+            filters={{ maxPrice: activeMaxPrice, minBedrooms: activeMinBedrooms }}
+            disabled={isPending}
+            onChange={(next) => navigateWithParams({
+              maxPrice: next.maxPrice,
+              bedrooms: next.minBedrooms,
+              page: 1,
+            })}
+            onReset={() => navigateWithParams({
+              province: 'all',
+              city: 'all',
+              maxPrice: null,
+              bedrooms: null,
+              page: 1,
+            })}
+            isActive={filtersActive}
           />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+
+        <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 transition-opacity ${isPending ? 'opacity-60' : ''}`}>
           {resultCards.map((chalet) => (
             <PropertyCard key={chalet.id} chalet={chalet} categoryBadge={categoryLabel || undefined} />
           ))}
         </div>
+
+        {totalPages > 1 && (
+          <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-xs sm:text-sm text-slate-500">
+              {resultCards.length > 0
+                ? (isFr
+                  ? `Affichage ${startIdx + 1}–${endIdx} sur ${effectiveTotal} chalets`
+                  : `Showing ${startIdx + 1}–${endIdx} of ${effectiveTotal} cottages`)
+                : (isFr ? 'Aucun chalet sur cette page' : 'No cottages on this page')}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => navigateWithParams({ page: safePage - 1 }, true)}
+                disabled={safePage <= 1 || isPending}
+                aria-label={isFr ? 'Page précédente' : 'Previous page'}
+                className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#191e3b] hover:border-[#0f51ec] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronLeft size={16} />
+              </button>
+
+              {pageButtons.map((item, idx) =>
+                item === 'ellipsis' ? (
+                  <span key={`el-${idx}`} className="px-1.5 text-sm text-slate-400 select-none">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => navigateWithParams({ page: item }, true)}
+                    className={`w-9 h-9 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                      item === safePage
+                        ? 'bg-[#0f51ec] text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-[#191e3b] hover:border-[#0f51ec]'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                onClick={() => navigateWithParams({ page: safePage + 1 }, true)}
+                disabled={safePage >= totalPages || isPending}
+                aria-label={isFr ? 'Page suivante' : 'Next page'}
+                className="w-9 h-9 rounded-full border border-slate-200 bg-white flex items-center justify-center text-[#191e3b] hover:border-[#0f51ec] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
         <MapSection chalets={resultCards} locale={locale} />
       </section>
 

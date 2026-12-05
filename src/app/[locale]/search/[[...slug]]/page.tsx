@@ -6,7 +6,10 @@ import SearchTemplate from '@/templates/SearchTemplate';
 export const revalidate = 3600;
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ locale: string; slug?: string[] }> };
+type Props = {
+  params: Promise<{ locale: string; slug?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 const PROVINCE_SLUGS = new Set([
   'ontario', 'quebec', 'alberta', 'british-columbia', 'nova-scotia',
@@ -14,6 +17,11 @@ const PROVINCE_SLUGS = new Set([
 ]);
 
 const CATEGORY_IDS = new Set(['lakefront', 'hot-tub', 'family', 'luxury', 'pet-friendly', 'mountain', 'romantic', 'log-cabin', 'countryside', 'secluded', 'beach', 'resort', 'skiing', 'pools', 'hiking', 'coastal', 'waterfront']);
+
+function firstParam(val: string | string[] | undefined): string {
+  if (Array.isArray(val)) return val[0] || '';
+  return val || '';
+}
 
 function parseSlug(segments: string[] | undefined): { locationSlug: string | null; querySlug: string | null } {
   if (!segments || segments.length === 0) {
@@ -57,7 +65,7 @@ export async function generateStaticParams() {
   return locales.flatMap(locale => [{ locale, slug: undefined }]);
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug?: string[] }> }): Promise<Metadata> {
   const { locale, slug } = await params;
   const { locationSlug, querySlug } = parseSlug(slug);
   const query = formatTitle(querySlug);
@@ -85,9 +93,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = slug ? slug.join('/') : '';
   const canonical = `https://chaletexpress.com/${locale}/search${path ? '/' + path : ''}`;
 
-  // Noindex thin/empty result pages: a query with zero cottages is a
-  // "No results found" page with generic meta — not worth crawling.
-  // Fail OPEN (index) when the check itself errors.
   let hasResults = true;
   let probe: any[] = [];
   try {
@@ -105,7 +110,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch {
     hasResults = true;
   }
-  // OG image: first result's cover when available, generic fallback otherwise.
   const probeRow = probe[0] as any;
   const probeImage = probeRow
     ? (probeRow.thumbnail || (Array.isArray(probeRow.photos) && probeRow.photos[0]) || null)
@@ -136,63 +140,118 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SearchPage({ params }: Props) {
-  const { locale, slug } = await params;
+export default async function SearchPage({ params, searchParams }: Props) {
+  const [{ locale, slug }, sp] = await Promise.all([params, searchParams]);
   const { locationSlug, querySlug } = parseSlug(slug);
-  let cottages: any[] = [];
-  let hero: any = null;
-  let searchCTA: any = null;
-  let searchInspirations: any = null;
-  let searchResults: any = null;
-  let categories: any[] = [];
 
   const location = locationSlug === 'canada' ? null : locationSlug;
+  const isProvinceRoute = !!(location && PROVINCE_SLUGS.has(location));
 
-  // Single cached settings fetch (was 6 sequential selects).
+  const rawPage = parseInt(firstParam(sp.page) || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+
+  const selectedProvince = !isProvinceRoute ? firstParam(sp.province).trim() || null : null;
+  const selectedCity = isProvinceRoute ? firstParam(sp.city).trim() || null : null;
+
+  const rawMaxPrice = parseInt(firstParam(sp.maxPrice) || '', 10);
+  const maxPrice = Number.isFinite(rawMaxPrice) && rawMaxPrice >= 100 ? rawMaxPrice : null;
+
+  const rawBedrooms = parseInt(firstParam(sp.bedrooms) || '', 10);
+  const minBedrooms = Number.isFinite(rawBedrooms) && rawBedrooms >= 1 && rawBedrooms <= 10 ? rawBedrooms : null;
+
   let allSettings: Record<string, any> = {};
   try {
     allSettings = await getAllSettings(locale);
   } catch (e) {
     console.error('Failed to fetch search settings', e);
   }
-  searchResults = allSettings.search_results ?? null;
-
+  const searchResults = allSettings.search_results ?? null;
   const sort = searchResults?.sort === 'rating' ? 'rating' : 'newest';
 
+  const cats = querySlug && querySlug !== 'all' ? [querySlug] : [];
+  const effectiveProvince = isProvinceRoute ? location : selectedProvince;
+  const effectiveSlug = isProvinceRoute ? selectedCity : (location && !isProvinceRoute ? location : null);
+
+  let pageResult: { cottages: any[]; total: number; page: number; pageSize: number } = {
+    cottages: [],
+    total: 0,
+    page,
+    pageSize: 24,
+  };
+  let facets: {
+    total: number;
+    priceCeil: number;
+    provinces: { name: string; count: number }[];
+    cities: { slug: string; count: number }[];
+  } = {
+    total: 0,
+    priceCeil: 1000,
+    provinces: [],
+    cities: [],
+  };
+
   try {
-    const { getCottages } = await import('@/lib/cottages');
-    const cats = querySlug && querySlug !== 'all' ? [querySlug] : [];
-    if (location && PROVINCE_SLUGS.has(location)) {
-      cottages = await getCottages({ province: location, limit: 24, sort, categories: cats });
-    } else if (location) {
-      cottages = await getCottages({ slug: location, limit: 24, sort, categories: cats });
-    } else {
-      cottages = await getCottages({ limit: 24, sort, categories: cats });
-    }
+    const { getSearchCottagesPage, getSearchFacets } = await import('@/lib/cottages');
+    [pageResult, facets] = await Promise.all([
+      getSearchCottagesPage({
+        province: effectiveProvince,
+        slug: effectiveSlug,
+        categories: cats,
+        sort,
+        maxPrice,
+        minBedrooms,
+        page,
+        pageSize: 24,
+      }),
+      getSearchFacets({
+        province: isProvinceRoute ? location : null,
+        slug: !isProvinceRoute ? location : null,
+        categories: cats,
+        isProvincePage: isProvinceRoute,
+      }),
+    ]);
   } catch (e) {
-    console.error('Failed to fetch cottages for search', slug, e);
+    console.error('Failed to fetch paginated search data', slug, e);
   }
 
-  hero = allSettings.search_hero ?? null;
-
+  const hero = allSettings.search_hero ?? null;
   const raw: any[] = allSettings.search_categories?.items ?? [];
-  categories = raw.map((item: any) => ({
+  const categories = raw.map((item: any) => ({
     id: item.id,
     label: locale === 'fr' ? item.labelFr : item.labelEn,
     link: item.link || `/${locale}/search/${item.id}`,
   }));
 
-  searchCTA = allSettings.search_cta ?? null;
-
-  searchInspirations = allSettings.search_inspirations ?? null;
-
+  const searchCTA = allSettings.search_cta ?? null;
+  const searchInspirations = allSettings.search_inspirations ?? null;
   const searchFaq: any = allSettings.search_faq ?? null;
-
   const slugStr = slug ? slug.join('/') : '';
 
   const faqRawLocation = locationSlug || (querySlug && !CATEGORY_IDS.has(querySlug) && querySlug !== 'canada' ? querySlug : null);
   const faqLocation = faqRawLocation ? formatTitle(faqRawLocation) : 'Canada';
-  const faqProvince = faqRawLocation ? PROVINCE_NAMES[faqRawLocation] || PROVINCE_NAMES[cottages[0]?.province] || '' : '';
+  const faqProvince = faqRawLocation ? PROVINCE_NAMES[faqRawLocation] || PROVINCE_NAMES[pageResult.cottages[0]?.province] || '' : '';
 
-  return <SearchTemplate locale={locale} slug={slugStr} hero={hero} searchResults={searchResults} searchCTA={searchCTA} searchInspirations={searchInspirations} searchFaq={searchFaq} faqLocation={faqLocation} faqProvince={faqProvince} cottages={cottages} categories={categories} totalFeaturedCount={cottages.length} />;
+  return (
+    <SearchTemplate
+      locale={locale}
+      slug={slugStr}
+      hero={hero}
+      searchResults={searchResults}
+      searchCTA={searchCTA}
+      searchInspirations={searchInspirations}
+      searchFaq={searchFaq}
+      faqLocation={faqLocation}
+      faqProvince={faqProvince}
+      cottages={pageResult.cottages}
+      totalCount={pageResult.total}
+      currentPage={pageResult.page}
+      pageSize={pageResult.pageSize}
+      facets={facets}
+      activeProvince={selectedProvince || 'all'}
+      activeCity={selectedCity || 'all'}
+      activeMaxPrice={maxPrice}
+      activeMinBedrooms={minBedrooms}
+      categories={categories}
+    />
+  );
 }

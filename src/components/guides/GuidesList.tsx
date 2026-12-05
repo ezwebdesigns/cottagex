@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -82,7 +82,7 @@ export default function GuidesList({ locale, articles, page, totalPages }: Guide
                         {article.readTime}
                       </span>
                     </div>
-                    <h2 className="font-bold text-lg text-[#191e3b] leading-tight mb-2 group-hover:text-[#0f51ec] transition-colors" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
+                    <h2 className="font-bold text-lg text-[#0f51ec] leading-tight mb-2 group-hover:text-[#003cba] transition-colors" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
                       {article.title}
                     </h2>
                     <p className="text-sm text-slate-500 leading-relaxed mb-4 flex-1">{article.excerpt}</p>

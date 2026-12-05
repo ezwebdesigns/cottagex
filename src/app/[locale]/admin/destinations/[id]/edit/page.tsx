@@ -203,6 +203,30 @@ export default function EditDestinationPage() {
                 <label className={ADMIN_LABEL_CLASS}>Subtitle</label>
                 <textarea value={locationData.intro?.subtitle ?? ''} onChange={e => setLocationData({ ...locationData, intro: { ...locationData.intro, subtitle: e.target.value } })} rows={3} className={ADMIN_TEXTAREA_CLASS} />
               </div>
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Intro Side Image</label>
+                <div className="flex items-center gap-3">
+                  {locationData.intro?.image && <img src={locationData.intro.image} alt={locationData.intro?.imageAlt || ''} className="w-16 h-16 rounded-2xl object-cover border border-slate-100" loading="lazy" />}
+                  <label className={ADMIN_BTN_SECONDARY}>
+                    <Upload className="w-3.5 h-3.5" /> Upload Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0]; if (!file) return;
+                        const fd = new FormData(); fd.append('file', file);
+                        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+                        if (res.ok) { const d = await res.json(); setLocationData({ ...locationData, intro: { ...locationData.intro, image: d.url } }); }
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="mt-2.5">
+                  <label className={ADMIN_LABEL_CLASS}>Intro Image Alt Text (SEO)</label>
+                  <input value={locationData.intro?.imageAlt ?? ''} onChange={e => setLocationData({ ...locationData, intro: { ...locationData.intro, imageAlt: e.target.value } })} maxLength={255} className={ADMIN_INPUT_CLASS} placeholder="Describe the intro image for SEO & accessibility" />
+                </div>
+              </div>
               <div className="space-y-3">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Highlight Cards</h4>
                 {(locationData.intro?.highlights ?? []).map((item: any, i: number) => (

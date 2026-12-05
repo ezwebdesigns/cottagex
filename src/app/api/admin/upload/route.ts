@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
-    if (file.size > 2 * 1024 * 1024) return NextResponse.json({ error: 'File too large (max 2 MB)' }, { status: 400 });
+    if (file.size > 5 * 1024 * 1024) return NextResponse.json({ error: 'File too large (max 5 MB)' }, { status: 400 });
     if (!file.type.startsWith('image/')) return NextResponse.json({ error: 'Images only' }, { status: 400 });
 
     const bytes = await file.arrayBuffer();
