@@ -25,7 +25,7 @@ async function fetchPage(slug: string, locale: string, preview = false) {
   try {
     // Métadonnées seulement (sans le contenu, jusqu'à 4 Mo) : le cache
     // Redis stocke ce qui est petit ; le corps est lu en base à la volée.
-    const metaRows = await getCached<any[]>(`pages:meta:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
+    const metaRows = await getCached<any[]>(`pages:meta:v3:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
       db.select({
         slug: pages.slug,
         title: pages.title,
@@ -40,21 +40,29 @@ async function fetchPage(slug: string, locale: string, preview = false) {
         and(
           eq(pages.slug, slug),
           ...(preview ? [] : [eq(pages.isPublished, true)]),
-          inArray(pages.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
+          inArray(pages.locale, ['fr', 'en']),
         ),
       ).limit(2),
     preview ? 60 : 86400);
-    const [page] = [metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en')];
-    if (!page || !page.isPublished) return null;
+    const hasEn = metaRows.some((r: any) => r.locale === 'en');
+    const hasFr = metaRows.some((r: any) => r.locale === 'fr');
+    const page = metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en');
+    if (!page || (!preview && !page.isPublished)) return null;
 
-    const content = await getPageContent(slug, locale === 'fr' ? ['fr', 'en'] : ['en'], preview);
+    const actualLocale = page.locale || 'en';
+    const content = await getPageContent(slug, [actualLocale, 'en'], preview);
 
     return {
       title: page.title,
       seoTitle: page.seoTitle || undefined,
       content: content || "",
       type: (page.type === 'about' || page.type === 'terms' || page.type === 'default') ? page.type : 'default',
-      updatedDate: page.updatedAt ? new Date(page.updatedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : undefined,
+      actualLocale,
+      hasEn,
+      hasFr,
+      updatedDate: page.updatedAt
+        ? new Date(page.updatedAt).toLocaleDateString(actualLocale === 'fr' ? 'fr-CA' : 'en-US', { year: "numeric", month: "long", day: "numeric" })
+        : undefined,
       metaDescription: page.metaDescription || undefined,
       faq: (page.faq as { question: string; answer: string }[]) || [],
     };
@@ -76,7 +84,7 @@ async function getPageContent(slug: string, locales: string[], preview = false) 
     ).limit(2);
     const row = rows.find((r: any) => r.locale === locales[0]) || rows.find((r: any) => r.locale === 'en') || rows[0];
     if (!row) return null;
-    if (preview && !row.isPublished) return null;
+    if (!preview && !row.isPublished) return null;
     return row.content;
   } catch (e) {
     console.error("Failed to fetch page content:", e);
@@ -96,18 +104,31 @@ export async function generateMetadata({ params, searchParams }: Props & {
   if (!page) return { title: "Page Not Found", robots: { index: false, follow: false } };
   const description = page.metaDescription
     || `${page.title} — Practical resources and guides from Chalet Express.`;
+  const isFallback = locale === 'fr' && page.actualLocale !== 'fr';
+  const languages: Record<string, string> = {};
+  if (!isFallback) {
+    if (page.hasEn) {
+      languages.en = `https://chaletexpress.com/en/${slug}`;
+      languages['x-default'] = languages.en;
+    }
+    if (page.hasFr) {
+      languages.fr = `https://chaletexpress.com/fr/${slug}`;
+    }
+  }
   return {
     title: page.seoTitle || page.title,
     description,
-    ...(preview ? { robots: { index: false, follow: false } } : {}),
-    alternates: {
-      canonical: `https://chaletexpress.com/${locale}/${slug}`,
-      languages: {
-        en: `https://chaletexpress.com/en/${slug}`,
-        fr: `https://chaletexpress.com/fr/${slug}`,
-        "x-default": `https://chaletexpress.com/en/${slug}`,
-      },
-    },
+    ...(preview
+      ? { robots: { index: false, follow: false } }
+      : isFallback
+        ? { robots: { index: false, follow: true } }
+        : {}),
+    alternates: isFallback
+      ? { canonical: `https://chaletexpress.com/en/${slug}` }
+      : {
+          canonical: `https://chaletexpress.com/${locale}/${slug}`,
+          languages,
+        },
     openGraph: {
       title: page.title,
       description,

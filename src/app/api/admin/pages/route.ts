@@ -19,6 +19,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const slug = body.slug || body.title?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || `page-${Date.now()}`;
+    const locale = body.locale === 'fr' ? 'fr' : 'en';
+    const isPublished = body.isPublished ?? true;
     const [page] = await db.insert(pages).values({
       title: body.title,
       slug,
@@ -37,8 +39,10 @@ export async function POST(request: Request) {
       exploreDescription: body.exploreDescription,
       exploreItems: body.exploreItems || [],
       locationData: body.locationData || {},
-      isPublished: body.isPublished ?? true,
-      publishedAt: body.isPublished ? new Date() : null,
+      locale,
+      translationOf: body.translationOf ?? null,
+      isPublished,
+      publishedAt: isPublished ? (body.publishedAt ? new Date(body.publishedAt) : new Date()) : null,
     }).returning();
     try { await invalidatePages(); } catch {}
     revalidatePath('/', 'layout');

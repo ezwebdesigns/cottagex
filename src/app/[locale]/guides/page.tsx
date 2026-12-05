@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       },
     },
     openGraph: {
-      title: "The Escape Magazine - Cottage & Cabin Guides",
+      title: meta.title,
       description: meta.description,
       images: [{ url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&q=80&w=1200", width: 1200, height: 630 }],
     },
@@ -55,11 +55,11 @@ export default async function GuidesPage({ params, searchParams }: Props) {
       title: a.title,
       slug: a.slug,
       excerpt: a.excerpt || '',
-      date: a.publishedAt ? new Date(a.publishedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : '',
-      readTime: `${Math.max(1, Math.ceil((a.content || '').split(/\s+/).length / 200))} min read`,
+      date: a.publishedAt ? new Date(a.publishedAt).toLocaleDateString(locale === 'fr' ? 'fr-CA' : 'en-US', { year: "numeric", month: "long", day: "numeric" }) : '',
+      readTime: `${Math.max(1, Math.ceil((a.content || '').trim().split(/\s+/).filter(Boolean).length / 200))} ${locale === 'fr' ? 'min de lecture' : 'min read'}`,
       category: a.category || 'Articles',
       image: a.featuredImage || '',
-      author: a.author || 'Editorial Team',
+      author: a.author || (locale === 'fr' ? 'Équipe éditoriale' : 'Editorial Team'),
     })),
   ];
 
@@ -71,7 +71,7 @@ export default async function GuidesPage({ params, searchParams }: Props) {
   return (
     <>
       <BreadcrumbSchema items={[
-        { name: 'Home', url: `/${locale}` },
+        { name: locale === 'fr' ? 'Accueil' : 'Home', url: `/${locale}` },
         { name: 'Guides', url: `/${locale}/guides` },
       ]} />
       <GuidesList locale={locale} articles={paged} page={page} totalPages={totalPages} />

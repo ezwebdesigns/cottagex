@@ -35,6 +35,11 @@ const nextConfig: NextConfig = {
         destination: '/:locale/cottage-country/:slug',
         permanent: true,
       },
+      {
+        source: '/:locale/guides/10-chalets-a-louer-au-nouveau-brunswick',
+        destination: '/fr/guides/10-cozy-cottages-for-rent-in-new-brunswick',
+        permanent: true,
+      },
     ];
   },
   images: {

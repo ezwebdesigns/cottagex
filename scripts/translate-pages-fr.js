@@ -26,14 +26,15 @@ if (!DEEPL_API_KEY) {
   console.error('DEEPL_API_KEY manquant (ex: node --env-file=.env.local ...)');
   process.exit(1);
 }
+const allowRemote = process.argv.includes('--allow-remote');
 const conn = process.env.DATABASE_URL || '';
-if (!/127\.0\.0\.1|localhost/.test(conn)) {
-  console.error('REFUSING: DATABASE_URL is not local.');
+if (!allowRemote && !/127\.0\.0\.1|localhost/.test(conn)) {
+  console.error('REFUSING: DATABASE_URL is not local (pass --allow-remote to run against remote DB).');
   process.exit(1);
 }
 
 const GLOSSARY = new Set(['VRBO', 'Expedia', 'Chalet Express']);
-const SHORTCODE_RE = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?\]/g;
+const SHORTCODE_RE = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?(?:,\s*(cards|grid|list))?\]/g;
 // Object keys whose values are code/refs, never prose.
 const SKIP_KEY_RE = /(slug|url|link|href|image|icon|shortcode|locale|translation_of|template|type)$/i;
 
@@ -117,7 +118,10 @@ async function deepl(texts) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    const res = await fetch('https://api-free.deepl.com/v2/translate', {
+    const deeplUrl = DEEPL_API_KEY.endsWith(':fx')
+      ? 'https://api-free.deepl.com/v2/translate'
+      : 'https://api.deepl.com/v2/translate';
+    const res = await fetch(deeplUrl, {
       method: 'POST',
       headers: { Authorization: `DeepL-Auth-Key ${DEEPL_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: texts, target_lang: 'FR', preserve_formatting: true, tag_handling: 'html' }),
@@ -158,7 +162,7 @@ async function main() {
        WHERE p.locale = 'en'
          ${force ? '' : `AND NOT EXISTS (
            SELECT 1 FROM pages f
-           WHERE f.locale = 'fr' AND f.translation_of = p.id
+           WHERE f.locale = 'fr' AND (f.translation_of = p.id OR f.slug = p.slug)
          )`}
          ${onlySlug ? `AND p.slug = '${onlySlug.replace(/'/g, "''")}'` : ''}
        ORDER BY p.created_at

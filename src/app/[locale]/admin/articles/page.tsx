@@ -33,6 +33,7 @@ export default function AdminArticlesPage() {
   const { locale } = useParams<{ locale: string }>();
   const [posts, setPosts] = useState<Post[]>([]);
   const [search, setSearch] = useState('');
+  const [localeFilter, setLocaleFilter] = useState<'all' | 'en' | 'fr'>('all');
   const [translatingId, setTranslatingId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -54,74 +55,16 @@ export default function AdminArticlesPage() {
     const articleId = Number(a.id);
     setTranslatingId(articleId);
     try {
-      const res = await fetch(`/api/admin/articles/${a.id}`);
-      if (!res.ok) return;
-      const { post: full } = await res.json();
-
-      const translate = async (text: string) => {
-        if (!text) return text;
-        const r = await fetch('/api/admin/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, targetLang: 'FR', sourceLang: 'EN' }),
-        });
-        if (!r.ok) return text;
-        const d = await r.json();
-        return d.translated || text;
-      };
-
-      // Same slug as EN: locale+slug is unique, and hreflang points /fr/guides/<slug>.
-      const frSlug = full.slug;
-      const frTitle = await translate(full.title);
-      const frExcerpt = full.excerpt ? await translate(full.excerpt) : full.excerpt;
-      const frContent = full.content ? await translate(full.content) : full.content;
-      const frSeoTitle = full.seoTitle ? await translate(full.seoTitle) : full.seoTitle;
-      const frSeoKeywords = full.seoKeywords ? await translate(full.seoKeywords) : full.seoKeywords;
-      const frCtaTitle = full.ctaTitle ? await translate(full.ctaTitle) : full.ctaTitle;
-      const frCtaButton = full.ctaButton ? await translate(full.ctaButton) : full.ctaButton;
-
-      let frFaq = full.faq;
-      if (Array.isArray(full.faq) && full.faq.length > 0) {
-        frFaq = await Promise.all(
-          full.faq.map(async (item: { question: string; answer: string }) => ({
-            ...item,
-            question: item.question ? await translate(item.question) : item.question,
-            answer: item.answer ? await translate(item.answer) : item.answer,
-          }))
-        );
-      }
-
-      const createRes = await fetch('/api/admin/articles', {
+      const res = await fetch(`/api/admin/articles/${a.id}/translate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: frTitle,
-          slug: frSlug,
-          locale: 'fr',
-          translationOf: full.id,
-          type: full.type,
-          content: frContent,
-          excerpt: frExcerpt,
-          category: full.category,
-          author: full.author,
-          featuredImage: full.featuredImage,
-          imageAlt: full.imageAlt,
-          seoTitle: frSeoTitle,
-          seoKeywords: frSeoKeywords,
-          faq: frFaq,
-          ctaTitle: frCtaTitle,
-          ctaButton: frCtaButton,
-          ctaLink: full.ctaLink,
-          isPublished: false,
-          publishedAt: null,
-        }),
+        body: JSON.stringify({ publish: false }),
       });
-
-      if (createRes.ok) {
-        const { post: newPost } = await createRes.json();
-        router.push(`/${locale}/admin/articles/${newPost.id}/edit`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post?.id) {
+        router.push(`/${locale}/admin/articles/${data.post.id}/edit`);
       } else {
-        alert('Failed to create FR translation — slug may already exist.');
+        alert(data.error || 'Failed to create FR translation.');
       }
     } catch {
       alert('Translation failed.');
@@ -163,7 +106,20 @@ export default function AdminArticlesPage() {
     }
   }
 
-  const filtered = posts.filter(a => a.title?.toLowerCase().includes(search.toLowerCase()));
+  const frByKey = new Map<string, Post>();
+  for (const p of posts) {
+    if (p.locale === 'fr') {
+      if (p.translationOf) frByKey.set(`id:${p.translationOf}`, p);
+      if (p.slug) frByKey.set(`slug:${p.slug}`, p);
+    }
+  }
+
+  const filtered = posts.filter((a) => {
+    const matchesSearch = !search || a.title?.toLowerCase().includes(search.toLowerCase());
+    const itemLocale = a.locale === 'fr' ? 'fr' : 'en';
+    const matchesLocale = localeFilter === 'all' || itemLocale === localeFilter;
+    return matchesSearch && matchesLocale;
+  });
 
   return (
     <div className="space-y-4">
@@ -172,13 +128,29 @@ export default function AdminArticlesPage() {
         description="Manage your travel guides and blog posts"
         badge={<AdminBadge tone="blue">{filtered.length} articles</AdminBadge>}
         actions={
-          <button
-            type="button"
-            onClick={() => router.push(`/${locale}/admin/articles/new`)}
-            className={ADMIN_BTN_PRIMARY}
-          >
-            <Plus className="w-3.5 h-3.5" /> New Article
-          </button>
+          <>
+            <div className="flex items-center rounded-full bg-[#f3f2ff] p-1 border border-slate-200/70">
+              {(['all', 'en', 'fr'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLocaleFilter(l)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                    localeFilter === l ? 'bg-[#003cba] text-white shadow-xs' : 'text-slate-500 hover:text-[#191e3b]'
+                  }`}
+                >
+                  {l === 'all' ? 'All' : l.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push(`/${locale}/admin/articles/new`)}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Plus className="w-3.5 h-3.5" /> New Article
+            </button>
+          </>
         }
       >
         <div className="relative max-w-md">
@@ -213,11 +185,21 @@ export default function AdminArticlesPage() {
         </AdminCard>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((a) => (
+          {filtered.map((a) => {
+            const itemLocale = a.locale === 'fr' ? 'fr' : 'en';
+            const frSibling = itemLocale === 'en'
+              ? (frByKey.get(`id:${a.id}`) || frByKey.get(`slug:${a.slug}`))
+              : undefined;
+            return (
             <div key={a.id} className="bg-white/90 backdrop-blur-md p-4 rounded-[24px] border border-white shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <AdminBadge tone="cyan">{a.category || 'Uncategorized'}</AdminBadge>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <AdminBadge tone={itemLocale === 'fr' ? 'purple' : 'blue'}>
+                      {itemLocale.toUpperCase()}
+                    </AdminBadge>
+                    <AdminBadge tone="cyan">{a.category || 'Uncategorized'}</AdminBadge>
+                  </div>
                   <AdminBadge tone={a.isPublished ? 'green' : 'amber'}>
                     {a.isPublished ? 'Published' : 'Draft'}
                   </AdminBadge>
@@ -237,27 +219,38 @@ export default function AdminArticlesPage() {
               <div className="flex items-center gap-1.5 pt-3 border-t border-slate-100">
                 {a.slug && (
                   <a
-                    href={`/${locale}/guides/${a.slug}?preview=true`}
+                    href={`/${itemLocale}/guides/${a.slug}?preview=1`}
                     target="_blank"
                     className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-full bg-[#f7f9ff] hover:bg-[#eef4ff] text-xs font-semibold text-[#191e3b] hover:text-[#0f51ec] transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" /> Preview
                   </a>
                 )}
-                {!a.translationOf && (a.locale === 'en' || !a.locale) && (
-                  <button
-                    type="button"
-                    onClick={() => translateArticle(a)}
-                    disabled={translatingId === Number(a.id)}
-                    className="w-8 h-8 rounded-full inline-flex items-center justify-center text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
-                    title="Translate to FR"
-                  >
-                    {translatingId === Number(a.id) ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Languages className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                {itemLocale === 'en' && !a.translationOf && (
+                  frSibling ? (
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/${locale}/admin/articles/${frSibling.id}/edit`)}
+                      className="px-2.5 h-8 rounded-full inline-flex items-center justify-center text-[11px] font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors cursor-pointer"
+                      title="Edit FR version"
+                    >
+                      FR
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => translateArticle(a)}
+                      disabled={translatingId === Number(a.id)}
+                      className="w-8 h-8 rounded-full inline-flex items-center justify-center text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
+                      title="Translate to FR"
+                    >
+                      {translatingId === Number(a.id) ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Languages className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )
                 )}
                 <button
                   type="button"
@@ -285,7 +278,8 @@ export default function AdminArticlesPage() {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

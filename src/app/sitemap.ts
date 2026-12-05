@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 import { articles, pages } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
-const BASE_URL = 'https://www.chaletexpress.com';
+const BASE_URL = 'https://chaletexpress.com';
 
 // Must match PROVINCE_SLUGS in cottage-country/[slug]/page.tsx — every
 // entry here must resolve to a real route, otherwise the sitemap lists 404s.
@@ -67,13 +67,60 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   }
 
+  function localizedAvailable(
+    path: string,
+    availableLocales: readonly string[],
+    opts: { changeFrequency: Entry['changeFrequency']; priority: number; lastModifiedMap?: Map<string, Date | null> },
+  ): Entry[] {
+    const languages: Record<string, string> = {};
+    for (const locale of availableLocales) {
+      languages[locale] = `${BASE_URL}/${locale}${path}`;
+    }
+    if (availableLocales.includes('en')) {
+      languages['x-default'] = `${BASE_URL}/en${path}`;
+    }
+    return availableLocales.map((locale) => {
+      const lm = opts.lastModifiedMap?.get(locale) || undefined;
+      return {
+        url: `${BASE_URL}/${locale}${path}`,
+        ...(lm ? { lastModified: lm } : {}),
+        changeFrequency: opts.changeFrequency,
+        priority: opts.priority,
+        alternates: { languages },
+      };
+    });
+  }
+
   // Static routes (lastmod omitted: they change with deploys, not on a schedule).
   for (const route of ['', '/about', '/contact', '/guides', '/p/terms']) {
     addEntries(localized(route, { changeFrequency: 'monthly', priority: route === '' ? 1.0 : 0.8 }));
   }
 
+  let dbPages: { slug: string; locale: string; updatedAt: Date | null }[] = [];
+  try {
+    dbPages = await db
+      .select({ slug: pages.slug, locale: pages.locale, updatedAt: pages.updatedAt })
+      .from(pages)
+      .where(eq(pages.isPublished, true));
+  } catch {}
+
+  const pagesBySlug = new Map<string, Map<string, Date | null>>();
+  for (const page of dbPages) {
+    const loc = page.locale === 'fr' ? 'fr' : 'en';
+    if (!pagesBySlug.has(page.slug)) pagesBySlug.set(page.slug, new Map());
+    pagesBySlug.get(page.slug)!.set(loc, page.updatedAt || null);
+  }
+
   for (const province of provinces) {
-    addEntries(localized(`/cottage-country/${province}`, { changeFrequency: 'weekly', priority: 0.9 }));
+    const locMap = pagesBySlug.get(province);
+    const available = locMap && locMap.has('en') && !locMap.has('fr')
+      ? ['en']
+      : (locales as readonly string[]);
+    addEntries(localizedAvailable(`/cottage-country/${province}`, available, {
+      changeFrequency: 'weekly',
+      priority: 0.9,
+      lastModifiedMap: locMap,
+    }));
   }
 
   for (const searchPage of SEARCH_PAGES) {
@@ -82,31 +129,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const dbArticles = await db
-      .select({ slug: articles.slug, updatedAt: articles.updatedAt })
+      .select({ slug: articles.slug, locale: articles.locale, updatedAt: articles.updatedAt })
       .from(articles)
       .where(eq(articles.isPublished, true));
-    for (const slug of [...new Set(dbArticles.map(a => a.slug))]) {
-      addEntries(localized(`/guides/${slug}`, {
+    const articlesBySlug = new Map<string, Map<string, Date | null>>();
+    for (const a of dbArticles) {
+      const loc = a.locale === 'fr' ? 'fr' : 'en';
+      if (!articlesBySlug.has(a.slug)) articlesBySlug.set(a.slug, new Map());
+      articlesBySlug.get(a.slug)!.set(loc, a.updatedAt || null);
+    }
+    for (const [slug, locMap] of articlesBySlug) {
+      const available = (locales as readonly string[]).filter((l) => locMap.has(l));
+      if (available.length === 0) continue;
+      addEntries(localizedAvailable(`/guides/${slug}`, available, {
         changeFrequency: 'monthly',
         priority: 0.7,
+        lastModifiedMap: locMap,
       }));
     }
   } catch {}
 
-  try {
-    const dbPages = await db
-      .select({ slug: pages.slug, updatedAt: pages.updatedAt })
-      .from(pages)
-      .where(eq(pages.isPublished, true));
-    for (const page of dbPages) {
-      if (RESERVED_SLUGS.has(page.slug)) continue;
-      addEntries(localized(`/${page.slug}`, {
-        changeFrequency: 'monthly',
-        priority: 0.6,
-        lastModified: page.updatedAt || undefined,
-      }));
-    }
-  } catch {}
+  for (const [slug, locMap] of pagesBySlug) {
+    if (RESERVED_SLUGS.has(slug)) continue;
+    const available = (locales as readonly string[]).filter((l) => locMap.has(l));
+    if (available.length === 0) continue;
+    addEntries(localizedAvailable(`/${slug}`, available, {
+      changeFrequency: 'monthly',
+      priority: 0.6,
+      lastModifiedMap: locMap,
+    }));
+  }
 
   return Array.from(urlMap.values());
 }

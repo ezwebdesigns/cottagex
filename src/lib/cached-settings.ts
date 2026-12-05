@@ -6,7 +6,7 @@ import { desc, eq } from 'drizzle-orm'
 import { getCached, invalidateSettings } from '@/lib/cache'
 
 // Incrémenter pour invalider les anciennes valeurs (ex. images base64 migrées).
-const CACHE_VERSION = 'v4'
+const CACHE_VERSION = 'v5'
 const SETTINGS_TTL = 86400 // 24 hours (settings change rarely; admin saves invalidate; Clear Cache button as emergency lever)
 
 async function fetchAllSettingsFromDB(locale: string): Promise<Record<string, any>> {
@@ -43,9 +43,9 @@ export async function getSettingSection(section: string, locale: string = 'en'):
 }
 
 /**
- * All published articles with locale preference: for 'fr', FR sibling rows
- * win per (translation_of || id) group with EN fallback; for 'en', only EN.
- * Cached 5 min. Newest first.
+ * All published articles for a given locale: for 'fr', ONLY published FR
+ * rows (no EN fallback, avoiding cross-language duplicate content);
+ * for 'en', only non-FR rows. Cached 24h. Newest first.
  */
 export async function getPublishedArticles(locale: string): Promise<any[]> {
   return getCached(`articles:list:${CACHE_VERSION}:${locale}`, async () => {
@@ -58,14 +58,8 @@ export async function getPublishedArticles(locale: string): Promise<any[]> {
       }).from(articles)
         .where(eq(articles.isPublished, true))
         .orderBy(desc(articles.createdAt));
-      if (locale !== 'fr') return rows.filter((r) => r.locale !== 'fr');
-      const byKey = new Map<number, any>();
-      for (const r of rows) {
-        const key = r.translationOf || r.id;
-        const cur = byKey.get(key);
-        if (!cur || (cur.locale !== 'fr' && (r as any).locale === 'fr')) byKey.set(key, r);
-      }
-      return [...byKey.values()];
+      if (locale === 'fr') return rows.filter((r) => r.locale === 'fr');
+      return rows.filter((r) => r.locale !== 'fr');
     } catch {
       return [];
     }
@@ -91,7 +85,7 @@ export async function getRecentArticles(locale: string, limit = 3): Promise<any[
         image: a.featuredImage || '',
         category: a.category || 'Articles',
         date: a.publishedAt ? new Date(a.publishedAt).toLocaleDateString(locale === 'fr' ? 'fr-CA' : 'en-US', { year: "numeric", month: "long", day: "numeric" }) : '',
-        readTime: `${Math.max(1, Math.ceil((a.content || '').trim().split(/\s+/).filter(Boolean).length / 200))} min${locale === 'fr' ? ' lecture' : ' read'}`,
+        readTime: `${Math.max(1, Math.ceil((a.content || '').trim().split(/\s+/).filter(Boolean).length / 200))} ${locale === 'fr' ? 'min de lecture' : 'min read'}`,
       }));
     } catch {
       return [];

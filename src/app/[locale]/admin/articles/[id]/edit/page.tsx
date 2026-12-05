@@ -87,73 +87,16 @@ export default function EditArticlePage() {
     if (articleLocale !== 'en' || translationOf) return;
     setTranslating(true);
     try {
-      const res = await fetch(`/api/admin/articles/${params.id}`);
-      if (!res.ok) return;
-      const { post: full } = await res.json();
-
-      const translate = async (text: string) => {
-        if (!text) return text;
-        const r = await fetch('/api/admin/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, targetLang: 'FR', sourceLang: 'EN' }),
-        });
-        if (!r.ok) return text;
-        const d = await r.json();
-        return d.translated || text;
-      };
-
-      // Same slug as EN so /fr/guides/<slug> serves the translation (hreflang parity).
-      const frSlug = slug;
-      const frTitle = await translate(full.title);
-      const frExcerpt = full.excerpt ? await translate(full.excerpt) : full.excerpt;
-      const frContent = full.content ? await translate(full.content) : full.content;
-      const frSeoTitle = full.seoTitle ? await translate(full.seoTitle) : full.seoTitle;
-      const frSeoKeywords = full.seoKeywords ? await translate(full.seoKeywords) : full.seoKeywords;
-      const frCtaTitle = full.ctaTitle ? await translate(full.ctaTitle) : full.ctaTitle;
-      const frCtaButton = full.ctaButton ? await translate(full.ctaButton) : full.ctaButton;
-
-      let frFaq = full.faq;
-      if (Array.isArray(full.faq) && full.faq.length > 0) {
-        frFaq = await Promise.all(
-          full.faq.map(async (item: FAQ) => ({
-            ...item,
-            question: item.question ? await translate(item.question) : item.question,
-            answer: item.answer ? await translate(item.answer) : item.answer,
-          }))
-        );
-      }
-
-      const createRes = await fetch('/api/admin/articles', {
+      const res = await fetch(`/api/admin/articles/${params.id}/translate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: frTitle,
-          slug: frSlug,
-          locale: 'fr',
-          translationOf: full.id,
-          type: full.type,
-          content: frContent,
-          excerpt: frExcerpt,
-          category: full.category,
-          author: full.author,
-          featuredImage: full.featuredImage,
-          imageAlt: full.imageAlt,
-          seoTitle: frSeoTitle,
-          seoKeywords: frSeoKeywords,
-          faq: frFaq,
-          ctaTitle: frCtaTitle,
-          ctaButton: frCtaButton,
-          ctaLink: full.ctaLink,
-          isPublished: false,
-          publishedAt: null,
-        }),
+        body: JSON.stringify({ publish: false }),
       });
-      if (createRes.ok) {
-        const { post: newPost } = await createRes.json();
-        router.push(`/${locale}/admin/articles/${newPost.id}/edit`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post?.id) {
+        router.push(`/${locale}/admin/articles/${data.post.id}/edit`);
       } else {
-        alert('Failed to create FR translation — slug may already exist.');
+        alert(data.error || 'Failed to create FR translation.');
       }
     } catch {
       alert('Translation failed.');
@@ -210,7 +153,7 @@ export default function EditArticlePage() {
             {slug && (
               <button
                 type="button"
-                onClick={() => window.open(`/${locale}/guides/${slug}?preview=true`, '_blank')}
+                onClick={() => window.open(`/${articleLocale}/guides/${slug}?preview=1`, '_blank')}
                 className={ADMIN_BTN_SECONDARY}
               >
                 <Eye className="w-3.5 h-3.5" /> Preview

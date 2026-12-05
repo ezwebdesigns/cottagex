@@ -72,10 +72,18 @@ export function ArticleSchema({ title, description, image, date, dateModified, u
 
   // A named human author becomes a Person. Generic brand/team labels
   // stay an Organization (a "Person: Editorial Team" would be misleading).
-  const isGeneric = !author || author === 'Chalet Express' || /editorial team/i.test(author);
+  const isGeneric = !author || author === 'Chalet Express' || /editorial team|équipe éditoriale/i.test(author);
   const authorNode = !isGeneric
     ? { '@type': 'Person', name: author }
     : { '@type': 'Organization', name: 'Chalet Express', url: SITE_URL };
+
+  const safeIso = (d?: string) => {
+    if (!d) return undefined;
+    const dt = new Date(d);
+    return Number.isNaN(dt.getTime()) ? undefined : dt.toISOString();
+  };
+  const publishedIso = safeIso(date);
+  const modifiedIso = safeIso(dateModified) || publishedIso;
 
   const schema: Record<string, any> = {
     '@context': 'https://schema.org',
@@ -83,8 +91,8 @@ export function ArticleSchema({ title, description, image, date, dateModified, u
     headline: headline,
     description: plainDescription,
     image: [absoluteImageUrl],
-    datePublished: new Date(date).toISOString(),
-    dateModified: dateModified ? new Date(dateModified).toISOString() : new Date(date).toISOString(),
+    ...(publishedIso ? { datePublished: publishedIso } : {}),
+    ...(modifiedIso ? { dateModified: modifiedIso } : {}),
     inLanguage: inLanguage || 'en-CA',
     author: authorNode,
     publisher: {

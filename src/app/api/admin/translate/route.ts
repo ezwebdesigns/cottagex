@@ -1,84 +1,62 @@
 import { NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
+import { translateTexts } from '@/lib/deepl';
 
 export async function POST(request: Request) {
   const unauthorized = await requireAuth();
   if (unauthorized) return unauthorized;
 
-  const apiKey = process.env.DEEPL_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: 'DeepL API key not configured (DEEPL_API_KEY is missing).' },
-      { status: 500 }
-    );
-  }
-
   try {
     const body = await request.json();
-    const { text, targetLang = 'FR', sourceLang } = body;
+    const { text, targetLang = 'FR', sourceLang, isHtml } = body;
 
     if (!text || (typeof text !== 'string' && !Array.isArray(text))) {
       return NextResponse.json(
         { error: 'Invalid or missing "text" field.' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Determine DeepL endpoint (free tier keys end with ':fx')
-    const isFreeKey = apiKey.endsWith(':fx');
-    const apiUrl = process.env.DEEPL_API_URL || (isFreeKey ? 'https://api-free.deepl.com/v2/translate' : 'https://api.deepl.com/v2/translate');
-
     const isArray = Array.isArray(text);
-    const textsToTranslate = isArray ? text : [text];
+    const textsToTranslate: string[] = isArray ? text : [text];
 
-    // Avoid empty queries
-    if (textsToTranslate.length === 0 || (textsToTranslate.length === 1 && !textsToTranslate[0].trim())) {
+    if (textsToTranslate.length === 0 || (textsToTranslate.length === 1 && !String(textsToTranslate[0] ?? '').trim())) {
       return NextResponse.json({
         translated: text,
-        translations: []
+        translations: [],
+        chars: 0,
       });
     }
 
-    const payload: Record<string, any> = {
-      text: textsToTranslate,
-      target_lang: targetLang.toUpperCase(),
-      preserve_formatting: true,
-    };
+    const detectedHtml = typeof isHtml === 'boolean'
+      ? isHtml
+      : textsToTranslate.some((t) => /<[a-z][\s\S]*>/i.test(String(t ?? '')));
 
-    if (sourceLang) {
-      payload.source_lang = sourceLang.toUpperCase();
-    }
-
-    const res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `DeepL-Auth-Key ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
+    const res = await translateTexts({
+      texts: textsToTranslate,
+      targetLang: String(targetLang || 'FR').toUpperCase(),
+      sourceLang: sourceLang ? String(sourceLang).toUpperCase() : undefined,
+      isHtml: detectedHtml,
     });
 
     if (!res.ok) {
-      const errorText = await res.text().catch(() => 'Unknown DeepL error');
-      console.error('DeepL API error:', res.status, errorText);
+      const status = res.skipped === 'budget' ? 429 : 500;
       return NextResponse.json(
-        { error: `DeepL API responded with ${res.status}: ${errorText}` },
-        { status: res.status }
+        { error: res.error || 'Translation failed', skipped: res.skipped },
+        { status },
       );
     }
 
-    const data = await res.json();
-    const translations = data.translations || [];
-
     return NextResponse.json({
-      translated: isArray ? translations.map((t: any) => t.text) : (translations[0]?.text || text),
-      translations,
+      translated: isArray ? res.translations : (res.translations[0] ?? text),
+      translations: res.translations.map((t) => ({ text: t })),
+      chars: res.chars,
     });
   } catch (error: any) {
     console.error('Translation route error:', error);
     return NextResponse.json(
       { error: error?.message || 'Translation request failed' },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

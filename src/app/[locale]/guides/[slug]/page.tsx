@@ -17,27 +17,27 @@ export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-function formatDate(d: Date | string | null): string {
+function formatDate(d: Date | string | null, locale = 'en'): string {
   if (!d) return "";
-  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  return new Date(d).toLocaleDateString(locale === 'fr' ? 'fr-CA' : 'en-US', { year: "numeric", month: "long", day: "numeric" });
 }
 
-function computeReadTime(text: string): string {
+function computeReadTime(text: string, locale = 'en'): string {
   const wpm = 200;
-  const words = text?.split(/\s+/).length || 0;
-  return `${Math.max(1, Math.ceil(words / wpm))} min read`;
+  const words = text?.trim().split(/\s+/).filter(Boolean).length || 0;
+  return `${Math.max(1, Math.ceil(words / wpm))} ${locale === 'fr' ? 'min de lecture' : 'min read'}`;
 }
 
 export async function generateStaticParams() {
-  let dbSlugs: string[] = [];
   try {
-    const rows = await db.select({ slug: articles.slug }).from(articles).where(eq(articles.isPublished, true));
-    dbSlugs = rows.map(r => r.slug);
-  } catch {}
-
-  return locales.flatMap(locale =>
-    dbSlugs.map(slug => ({ locale, slug }))
-  );
+    const rows = await db
+      .select({ slug: articles.slug, locale: articles.locale })
+      .from(articles)
+      .where(eq(articles.isPublished, true));
+    return rows.map(r => ({ locale: r.locale === 'fr' ? 'fr' : 'en', slug: r.slug }));
+  } catch {
+    return [];
+  }
 }
 
 /** Admin preview (?preview=1): view unpublished drafts. Requires a
@@ -57,7 +57,7 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
   try {
     // Métadonnées seulement (sans le contenu) : le cache Redis stocke ce qui est
     // petit. Le corps est lu en base à la volée (getArticleContent).
-    const metaRows = await getCached<any[]>(`articles:meta:v2:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
+    const metaRows = await getCached<any[]>(`articles:meta:v3:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
       db.select({
         id: articles.id,
         slug: articles.slug,
@@ -82,10 +82,12 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
         and(
           eq(articles.slug, slug),
           ...(preview ? [] : [eq(articles.isPublished, true)]),
-          inArray(articles.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
+          inArray(articles.locale, ['fr', 'en']),
         ),
       ).limit(2),
     preview ? 60 : 86400);
+    const hasEn = metaRows.some((r: any) => r.locale === 'en');
+    const hasFr = metaRows.some((r: any) => r.locale === 'fr');
     const dbArticle = metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en');
     if (!dbArticle) return null;
 
@@ -94,11 +96,11 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
       and(
         eq(articles.slug, slug),
         ...(preview ? [] : [eq(articles.isPublished, true)]),
-        inArray(articles.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
+        inArray(articles.locale, ['fr', 'en']),
       ),
     ).limit(2);
-    const contentRow = contentRows.find((r: any) => r.locale === locale) || contentRows.find((r: any) => r.locale === 'en');
-    if (!contentRow || (preview && !contentRow.isPublished)) return null;
+    const contentRow = contentRows.find((r: any) => r.locale === dbArticle.locale) || contentRows.find((r: any) => r.locale === 'en');
+    if (!contentRow || (!preview && !contentRow.isPublished)) return null;
     const content = contentRow.content || "";
 
     const toc = content ? generateToc(content) : [];
@@ -106,19 +108,29 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
     const shortcodes = extractShortcodes(content);
     const cottagesMap = await fetchCottagesForShortcodes(shortcodes);
 
+    const toIso = (d: Date | string | null | undefined) => {
+      if (!d) return null;
+      const dt = new Date(d);
+      return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+    };
+    const actualLocale = dbArticle.locale || 'en';
+
     return {
       id: dbArticle.id,
       title: dbArticle.title,
       slug: dbArticle.slug,
+      actualLocale,
+      hasEn,
+      hasFr,
       content,
       enhancedContent,
       excerpt: dbArticle.excerpt || "",
-      date: formatDate(dbArticle.publishedAt || dbArticle.createdAt),
-      // Raw ISO dates for valid OG article:published_time (formatted date is not ISO).
-      publishedIso: (dbArticle.publishedAt || dbArticle.createdAt || null)?.toISOString?.() || null,
-      updatedIso: dbArticle.updatedAt?.toISOString?.() || null,
-      dateModified: formatDate(dbArticle.updatedAt),
-      readTime: computeReadTime(content),
+      date: formatDate(dbArticle.publishedAt || dbArticle.createdAt, actualLocale),
+      // Raw ISO dates for valid OG article:published_time & ArticleSchema JSON-LD.
+      publishedIso: toIso(dbArticle.publishedAt || dbArticle.createdAt),
+      updatedIso: toIso(dbArticle.updatedAt),
+      dateModified: formatDate(dbArticle.updatedAt, actualLocale),
+      readTime: computeReadTime(content, actualLocale),
       category: dbArticle.category || "Articles",
       image: dbArticle.featuredImage || "/placeholder.jpg",
       imageAlt: dbArticle.imageAlt || undefined,
@@ -157,26 +169,41 @@ export async function generateMetadata({ params, searchParams }: Props & {
   const image = article.image && article.image !== '/placeholder.jpg'
     ? article.image
     : 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&q=80&w=1200';
+  const isFallback = locale === 'fr' && article.actualLocale !== 'fr';
+
+  const languages: Record<string, string> = {};
+  if (!isFallback) {
+    if (article.hasEn) {
+      languages.en = `https://chaletexpress.com/en/guides/${slug}`;
+      languages['x-default'] = languages.en;
+    }
+    if (article.hasFr) {
+      languages.fr = `https://chaletexpress.com/fr/guides/${slug}`;
+    }
+  }
+
   return {
     // Prefer the CMS SEO title when set; template appends "| Chalet Express".
-    title: (article as any).seoTitle || article.title,
+    title: article.seoTitle || article.title,
     description,
-    alternates: {
-      canonical: `https://chaletexpress.com/${locale}/guides/${slug}`,
-      languages: {
-        en: `https://chaletexpress.com/en/guides/${slug}`,
-        fr: `https://chaletexpress.com/fr/guides/${slug}`,
-        "x-default": `https://chaletexpress.com/en/guides/${slug}`,
-      },
-    },
+    alternates: isFallback
+      ? { canonical: `https://chaletexpress.com/en/guides/${slug}` }
+      : {
+          canonical: `https://chaletexpress.com/${locale}/guides/${slug}`,
+          languages,
+        },
     openGraph: {
-      title: (article as any).seoTitle || article.title,
+      title: article.seoTitle || article.title,
       description,
       type: "article",
-      publishedTime: (article as any).publishedIso || undefined,
+      publishedTime: article.publishedIso || undefined,
       images: [{ url: image, width: 1200, height: 630 }],
     },
-    ...(preview ? { robots: { index: false, follow: false } } : {}),
+    ...(preview
+      ? { robots: { index: false, follow: false } }
+      : isFallback
+        ? { robots: { index: false, follow: true } }
+        : {}),
   };
 }
 
@@ -192,7 +219,7 @@ async function fetchRecentArticles(excludeSlug: string, locale: string) {
         excerpt: r.excerpt || "",
         image: r.featuredImage || "/placeholder.jpg",
         category: r.category || "Articles",
-        date: formatDate(r.publishedAt || r.createdAt),
+        date: formatDate(r.publishedAt || r.createdAt, locale),
       }));
   } catch {
     return [];

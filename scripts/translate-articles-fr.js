@@ -24,16 +24,17 @@ if (!DEEPL_API_KEY) {
   console.error('DEEPL_API_KEY manquant (ex: node --env-file=.env.local ...)');
   process.exit(1);
 }
+const allowRemote = process.argv.includes('--allow-remote');
 const conn = process.env.DATABASE_URL || '';
-if (!/127\.0\.0\.1|localhost/.test(conn)) {
-  console.error('REFUSING: DATABASE_URL is not local.');
+if (!allowRemote && !/127\.0\.0\.1|localhost/.test(conn)) {
+  console.error('REFUSING: DATABASE_URL is not local (pass --allow-remote to run against remote DB).');
   process.exit(1);
 }
 
 const GLOSSARY = new Set(['VRBO', 'Expedia', 'Chalet Express']);
 // Shortcode shape (ArticleStandard.tsx / ArticleListicle.tsx). NEVER translated:
 // params are slugs/category keys/limits, and any case/accent change breaks them.
-const SHORTCODE_RE = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?\]/g;
+const SHORTCODE_RE = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?(?:,\s*(cards|grid|list))?\]/g;
 function protect(text) {
   let result = String(text ?? '');
   for (const term of GLOSSARY) {
@@ -136,7 +137,10 @@ async function deepl(texts, isHtml) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    const res = await fetch('https://api-free.deepl.com/v2/translate', {
+    const deeplUrl = DEEPL_API_KEY.endsWith(':fx')
+      ? 'https://api-free.deepl.com/v2/translate'
+      : 'https://api.deepl.com/v2/translate';
+    const res = await fetch(deeplUrl, {
       method: 'POST',
       headers: { Authorization: `DeepL-Auth-Key ${DEEPL_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -167,7 +171,7 @@ async function main() {
        WHERE a.locale = 'en'
          ${force ? '' : `AND NOT EXISTS (
            SELECT 1 FROM articles f
-           WHERE f.locale = 'fr' AND f.translation_of = a.id
+           WHERE f.locale = 'fr' AND (f.translation_of = a.id OR f.slug = a.slug)
          )`}
          ${onlySlug ? `AND a.slug = '${onlySlug.replace(/'/g, "''")}'` : ''}
        ORDER BY a.id

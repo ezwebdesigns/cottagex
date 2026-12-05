@@ -62,61 +62,16 @@ export default function EditPagePage() {
     if (pageLocale !== 'en' || translationOf) return;
     setTranslating(true);
     try {
-      const res = await fetch(`/api/admin/pages/${params.id}`);
-      if (!res.ok) return;
-      const { page: full } = await res.json();
-
-      const translate = async (text: string) => {
-        if (!text) return text;
-        const r = await fetch('/api/admin/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, targetLang: 'FR', sourceLang: 'EN' }),
-        });
-        if (!r.ok) return text;
-        const d = await r.json();
-        return d.translated || text;
-      };
-
-      const frSlug = `${slug}-fr`;
-      const translated = {
-        title: await translate(full.title),
-        slug: frSlug,
-        locale: 'fr',
-        translationOf: full.id,
-        template: full.template,
-        content: full.content ? await translate(full.content) : full.content,
-        seoTitle: full.seoTitle ? await translate(full.seoTitle) : full.seoTitle,
-        metaDescription: full.metaDescription ? await translate(full.metaDescription) : full.metaDescription,
-        featuredImage: full.featuredImage,
-        faq: Array.isArray(full.faq) ? await Promise.all(full.faq.map(async (item: FAQ) => ({
-          ...item,
-          question: item.question ? await translate(item.question) : item.question,
-          answer: item.answer ? await translate(item.answer) : item.answer,
-        }))) : full.faq,
-        ctaTitle: full.ctaTitle ? await translate(full.ctaTitle) : full.ctaTitle,
-        ctaButton: full.ctaButton ? await translate(full.ctaButton) : full.ctaButton,
-        ctaLink: full.ctaLink,
-        ctaDescription: full.ctaDescription ? await translate(full.ctaDescription) : full.ctaDescription,
-        exploreTitle: full.exploreTitle ? await translate(full.exploreTitle) : full.exploreTitle,
-        exploreSubtitle: full.exploreSubtitle ? await translate(full.exploreSubtitle) : full.exploreSubtitle,
-        exploreDescription: full.exploreDescription ? await translate(full.exploreDescription) : full.exploreDescription,
-        exploreItems: full.exploreItems,
-        locationData: full.locationData,
-        isPublished: false,
-        publishedAt: null,
-      };
-
-      const createRes = await fetch('/api/admin/pages', {
+      const res = await fetch(`/api/admin/pages/${params.id}/translate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(translated),
+        body: JSON.stringify({ publish: false }),
       });
-      if (createRes.ok) {
-        const { page: newPage } = await createRes.json();
-        router.push(`/${locale}/admin/pages/${newPage.id}/edit`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.page?.id) {
+        router.push(`/${locale}/admin/pages/${data.page.id}/edit`);
       } else {
-        alert('Failed to create FR translation — slug may already exist.');
+        alert(data.error || 'Failed to create FR translation.');
       }
     } catch {
       alert('Translation failed.');
@@ -190,7 +145,7 @@ export default function EditPagePage() {
             {slug && (
               <button
                 type="button"
-                onClick={() => window.open(`/${locale}/${slug}?preview=true`, '_blank')}
+                onClick={() => window.open(`/${pageLocale}/${slug}?preview=1`, '_blank')}
                 className={ADMIN_BTN_SECONDARY}
               >
                 <Eye className="w-3.5 h-3.5" /> Preview

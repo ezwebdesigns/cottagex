@@ -5,6 +5,7 @@ import { articles } from '@/db/schema';
 import { desc } from 'drizzle-orm';
 import { requireAuth } from '@/lib/api-auth';
 import { invalidateArticles } from '@/lib/cache';
+import { upsertArticleFrTranslation } from '@/lib/deepl';
 
 export async function GET() {
   const unauthorized = await requireAuth();
@@ -19,10 +20,13 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const slug = body.slug || body.title?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || `article-${Date.now()}`;
+    const locale = body.locale === 'fr' ? 'fr' : 'en';
+    const isPublished = body.isPublished ?? true;
+
     const [post] = await db.insert(articles).values({
       title: body.title,
       slug,
-      type: body.type || 'standard',
+      type: body.type || body.articleType || 'standard',
       content: body.content || '',
       excerpt: body.excerpt,
       category: body.category,
@@ -31,16 +35,31 @@ export async function POST(request: Request) {
       imageAlt: body.imageAlt,
       seoTitle: body.seoTitle,
       seoKeywords: body.seoKeywords,
+      locale,
+      translationOf: body.translationOf ?? null,
       faq: body.faq || [],
       ctaTitle: body.ctaTitle,
       ctaButton: body.ctaButton,
       ctaLink: body.ctaLink,
-      isPublished: body.isPublished ?? true,
-      publishedAt: body.isPublished ? new Date() : null,
+      isPublished,
+      publishedAt: isPublished ? (body.publishedAt ? new Date(body.publishedAt) : new Date()) : null,
     }).returning();
+
     try { await invalidateArticles(); } catch {}
     revalidatePath('/', 'layout');
-    return NextResponse.json({ post }, { status: 201 });
+
+    let translation: { ok: boolean; chars?: number; skipped?: string; error?: string } | undefined;
+    if (post.locale === 'en' && post.isPublished && body.autoTranslate !== false) {
+      try {
+        const tr = await upsertArticleFrTranslation(post, { publish: true });
+        translation = { ok: tr.ok, chars: tr.chars, skipped: tr.skipped, error: tr.error };
+      } catch (e: any) {
+        console.error('Auto-translate on article POST failed:', e);
+        translation = { ok: false, error: e?.message || 'Auto-translation failed' };
+      }
+    }
+
+    return NextResponse.json({ post, translation }, { status: 201 });
   } catch (error) {
     console.error('POST /api/admin/articles', error);
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });

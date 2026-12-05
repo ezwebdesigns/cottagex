@@ -51,23 +51,30 @@ function getName(slug: string): { en: string; fr: string } {
 }
 
 export async function generateStaticParams() {
-  let dbSlugs: string[] = [];
+  const pairs = new Map<string, { locale: string; slug: string }>();
+  for (const locale of locales) {
+    for (const slug of PROVINCE_SLUGS) {
+      pairs.set(`${locale}:${slug}`, { locale, slug });
+    }
+  }
   try {
-    const rows = await db.select({ slug: pages.slug }).from(pages).where(eq(pages.isPublished, true));
-    dbSlugs = rows.map(r => r.slug);
+    const rows = await db
+      .select({ slug: pages.slug, locale: pages.locale })
+      .from(pages)
+      .where(eq(pages.isPublished, true));
+    for (const r of rows) {
+      const loc = r.locale === 'fr' ? 'fr' : 'en';
+      pairs.set(`${loc}:${r.slug}`, { locale: loc, slug: r.slug });
+    }
   } catch {}
 
-  const allSlugs = [...new Set([...PROVINCE_SLUGS, ...dbSlugs])];
-
-  return locales.flatMap(locale =>
-    allSlugs.map(slug => ({ locale, slug }))
-  );
+  return Array.from(pairs.values());
 }
 
 async function fetchPageRow(slug: string, locale: string) {
   // Métadonnées seulement (sans le contenu, jusqu'à 4 Mo) : le cache Redis
   // stocke ce qui est petit ; le corps n'est pas nécessaire pour ce template.
-  const metaRows = await getCached<any[]>(`pages:meta:v2:${locale}:${slug}`, () =>
+  const metaRows = await getCached<any[]>(`pages:meta:v3:${locale}:${slug}`, () =>
     db.select({
       locale: pages.locale,
       title: pages.title,
@@ -81,11 +88,14 @@ async function fetchPageRow(slug: string, locale: string) {
       and(
         eq(pages.slug, slug),
         eq(pages.isPublished, true),
-        inArray(pages.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
+        inArray(pages.locale, ['fr', 'en']),
       ),
     ).limit(2),
   86400);
-  return metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en') || null;
+  const hasEn = metaRows.some((r: any) => r.locale === 'en');
+  const hasFr = metaRows.some((r: any) => r.locale === 'fr');
+  const row = metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en') || null;
+  return { row, hasEn, hasFr };
 }
 
 
@@ -94,13 +104,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const name = getName(slug);
   let row: any = null;
+  let hasEn = false;
+  let hasFr = false;
   try {
-    row = await fetchPageRow(slug, locale);
+    const res = await fetchPageRow(slug, locale);
+    row = res.row;
+    hasEn = res.hasEn;
+    hasFr = res.hasFr;
   } catch {}
   // Unknown non-province slugs with no CMS row render a thin fallback page.
   // With loading.tsx in the tree, Next 16 streams it as HTTP 200
   // (vercel/next.js#93008), so noindex here is what keeps them out of Google.
   const isUnknown = !row && !PROVINCE_SLUGS.has(slug);
+  const isFallback = locale === 'fr' && !!row && row.locale !== 'fr';
   const fallbackTitle = locale === 'fr'
     ? `Location de chalets à ${name.fr}`
     : `Cottages to Rent in ${name.en} - Canadian Cottage Rentals`;
@@ -111,7 +127,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = row?.seoTitle || fallbackTitle;
   const description = row?.metaDescription || fallbackDescription;
 
-  const canonical = `https://chaletexpress.com/${locale}/cottage-country/${slug}`;
+  const canonical = isFallback
+    ? `https://chaletexpress.com/en/cottage-country/${slug}`
+    : `https://chaletexpress.com/${locale}/cottage-country/${slug}`;
+
+  const languages: Record<string, string> = {};
+  if (!isFallback) {
+    if (hasEn || !row) {
+      languages['en'] = `https://chaletexpress.com/en/cottage-country/${slug}`;
+      languages['x-default'] = languages['en'];
+    }
+    if (hasFr || !row) {
+      languages['fr'] = `https://chaletexpress.com/fr/cottage-country/${slug}`;
+    }
+  }
 
   // OG image: the page's own hero image when available (cached via the
   // same key the page component uses), generic fallback otherwise.
@@ -124,15 +153,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    ...(isUnknown ? { robots: { index: false, follow: false } } : {}),
-    alternates: {
-      canonical,
-      languages: {
-        'en': `https://chaletexpress.com/en/cottage-country/${slug}`,
-        'fr': `https://chaletexpress.com/fr/cottage-country/${slug}`,
-        'x-default': `https://chaletexpress.com/en/cottage-country/${slug}`,
-      },
-    },
+    ...(isUnknown
+      ? { robots: { index: false, follow: false } }
+      : isFallback
+        ? { robots: { index: false, follow: true } }
+        : {}),
+    alternates: isFallback
+      ? { canonical }
+      : { canonical, languages },
     openGraph: {
       type: 'website',
       siteName: 'Chalet Express',
@@ -155,7 +183,8 @@ export default async function LocationPage({ params }: Props) {
   let pageData = null;
   try {
     // Locale-preferred page row with EN fallback (shared cache with metadata).
-    pageData = await fetchPageRow(slug, locale);
+    const res = await fetchPageRow(slug, locale);
+    pageData = res.row;
   } catch (e) {
     console.error('Failed to fetch page data for', slug, e);
   }

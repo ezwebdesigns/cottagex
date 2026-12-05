@@ -31,6 +31,10 @@ type ArticleListicleProps = {
     excerpt?: string;
     author?: string;
     date: string;
+    dateModified?: string;
+    publishedIso?: string | null;
+    updatedIso?: string | null;
+    actualLocale?: string;
     readTime: string;
     category: string;
     image: string;
@@ -47,11 +51,14 @@ type ArticleListicleProps = {
 
 export default function ArticleListicle({ locale, article, toc, enhancedContent, recentArticles, cottagesMap, pathname }: ArticleListicleProps) {
   const contentHtml = qualifyExternalLinks(enhancedContent || article.content);
+  const isFr = locale === 'fr';
+  const defaultAuthor = isFr ? 'Équipe éditoriale Chalet Express' : 'Chalet Express Editorial Team';
+  const displayAuthor = !article.author || /editorial team/i.test(article.author) ? defaultAuthor : article.author;
 
   return (
     <div className="animate-in fade-in duration-300 max-w-7xl mx-auto px-4 py-10">
       <BreadcrumbSchema items={[
-        { name: 'Home', url: `/${locale}` },
+        { name: isFr ? 'Accueil' : 'Home', url: `/${locale}` },
         { name: 'Guides', url: `/${locale}/guides` },
         { name: article.title, url: pathname ?? `/${locale}/guides` },
       ]} />
@@ -59,17 +66,17 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
         title={article.title}
         description={article.excerpt || ''}
         image={article.image}
-        date={article.date}
-        dateModified={(article as any).dateModified}
+        date={article.publishedIso || article.date}
+        dateModified={article.updatedIso || article.dateModified}
         url={`https://chaletexpress.com${pathname ?? `/${locale}/guides`}`}
         author={article.author}
-        inLanguage={locale === 'fr' ? 'fr-CA' : 'en-CA'}
+        inLanguage={(article.actualLocale || locale) === 'fr' ? 'fr-CA' : 'en-CA'}
       />
       <Link
         href={`/${locale}/guides`}
         className="inline-flex items-center gap-2 text-slate-500 hover:text-[#0f51ec] font-semibold text-sm mb-8 transition-colors bg-white px-4 py-2 rounded-full border border-slate-100 shadow-sm"
       >
-        <ArrowLeft size={16} /> Back to Guides
+        <ArrowLeft size={16} /> {isFr ? 'Retour aux guides' : 'Back to Guides'}
       </Link>
 
       <div className="mb-8">
@@ -82,7 +89,7 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
         <div className="flex items-center gap-6 text-sm text-slate-500 border-y border-slate-100 py-4">
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-xs font-bold text-[#0f51ec]">EC</span>
-            <span className="font-medium text-slate-700">Chalet Express Editorial Team</span>
+            <span className="font-medium text-slate-700">{displayAuthor}</span>
           </div>
           <div className="flex items-center gap-4 border-l border-slate-200 pl-6">
             <span className="flex items-center gap-1"><CalendarDays size={14} /> {article.date}</span>
@@ -127,7 +134,7 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
             )}
             {recentArticles && recentArticles.length > 0 && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Recent Guides</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">{isFr ? 'Guides récents' : 'Recent Guides'}</p>
                 <div className="space-y-3">
                   {recentArticles.map((a) => (
                     <Link key={a.slug} href={`/${locale}/guides/${a.slug}`} className="flex gap-3 group">
@@ -152,9 +159,11 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
       </div>
 
       <div className="border-l-4 border-[#0f51ec] pl-4 mb-8 bg-blue-50/50 p-6 rounded-r-2xl">
-        <h2 className="font-bold text-[#191e3b] text-lg mb-2">Editor&apos;s Disclaimer:</h2>
+        <h2 className="font-bold text-[#191e3b] text-lg mb-2">{isFr ? 'Note de la rédaction :' : "Editor's Disclaimer:"}</h2>
         <p className="text-sm text-slate-600">
-          Pricing is highly dependent on season and group size. Clicking &quot;Check Availability&quot; routes you directly to verified affiliate landing pages where transactions can be made securely. Happy scouting!
+          {isFr
+            ? 'Les tarifs varient selon la saison et la taille du groupe. En cliquant sur « Vérifier les disponibilités », vous êtes redirigé directement vers nos partenaires vérifiés où vous pouvez réserver en toute sécurité. Bonne recherche !'
+            : 'Pricing is highly dependent on season and group size. Clicking "Check Availability" routes you directly to verified affiliate landing pages where transactions can be made securely. Happy scouting!'}
         </p>
       </div>
 
@@ -167,11 +176,11 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
 
       <div className="bg-[#191e3b] rounded-[2rem] p-8 text-white mt-16 flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
-          <h2 className="text-xl font-bold mb-2">Inspired by this reading?</h2>
-          <p className="text-blue-200 text-sm">Find and compare your dream cottage across Canada now.</p>
+          <h2 className="text-xl font-bold mb-2">{isFr ? 'Inspiré par cette lecture ?' : 'Inspired by this reading?'}</h2>
+          <p className="text-blue-200 text-sm">{isFr ? 'Trouvez et comparez le chalet de vos rêves partout au Canada.' : 'Find and compare your dream cottage across Canada now.'}</p>
         </div>
         <Link href={`/${locale}`} className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-6 py-3 rounded-full font-bold transition-colors whitespace-nowrap text-sm">
-          Back to Homepage
+          {isFr ? "Retour à l'accueil" : 'Back to Homepage'}
         </Link>
       </div>
     </div>

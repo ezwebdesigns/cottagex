@@ -55,6 +55,9 @@ type ArticleStandardProps = {
     excerpt: string;
     date: string;
     dateModified?: string;
+    publishedIso?: string | null;
+    updatedIso?: string | null;
+    actualLocale?: string;
     readTime: string;
     category: string;
     image: string;
@@ -76,11 +79,14 @@ type ArticleStandardProps = {
 
 export default function ArticleStandard({ locale, article, isHtml, toc, enhancedContent, recentArticles, cottagesMap, pathname }: ArticleStandardProps) {
   const contentHtml = qualifyExternalLinks(enhancedContent || article.content);
+  const isFr = locale === 'fr';
+  const defaultAuthor = isFr ? 'Équipe éditoriale Chalet Express' : 'Chalet Express Editorial Team';
+  const displayAuthor = !article.author || /editorial team/i.test(article.author) ? defaultAuthor : article.author;
 
   return (
     <div className="animate-in fade-in duration-300 max-w-7xl mx-auto px-4 py-10 overflow-x-hidden min-w-0">
       <BreadcrumbSchema items={[
-        { name: 'Home', url: `/${locale}` },
+        { name: isFr ? 'Accueil' : 'Home', url: `/${locale}` },
         { name: 'Guides', url: `/${locale}/guides` },
         { name: article.title, url: pathname ?? `/${locale}/guides` },
       ]} />
@@ -88,17 +94,17 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
         title={article.title}
         description={article.excerpt}
         image={article.image}
-        date={article.date}
-        dateModified={article.dateModified}
+        date={article.publishedIso || article.date}
+        dateModified={article.updatedIso || article.dateModified}
         author={article.author}
         url={`https://chaletexpress.com${pathname ?? `/${locale}/guides`}`}
-        inLanguage={locale === 'fr' ? 'fr-CA' : 'en-CA'}
+        inLanguage={(article.actualLocale || locale) === 'fr' ? 'fr-CA' : 'en-CA'}
       />
       <Link
         href={`/${locale}/guides`}
         className="inline-flex items-center gap-2 text-slate-500 hover:text-[#0f51ec] font-semibold text-sm mb-8 transition-colors bg-white px-4 py-2 rounded-full border border-slate-100 shadow-sm"
       >
-        <ArrowLeft size={16} /> Back to Guides
+        <ArrowLeft size={16} /> {isFr ? 'Retour aux guides' : 'Back to Guides'}
       </Link>
 
       <div className="mb-8">
@@ -111,7 +117,7 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
         <div className="flex items-center gap-6 text-sm text-slate-500 border-y border-slate-100 py-4">
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-xs font-bold text-[#0f51ec]">EC</span>
-            <span className="font-medium text-slate-700">{article.author || 'Chalet Express Editorial Team'}</span>
+            <span className="font-medium text-slate-700">{displayAuthor}</span>
           </div>
           <div className="flex items-center gap-4 border-l border-slate-200 pl-6">
             <span className="flex items-center gap-1"><CalendarDays size={14} /> {article.date}</span>
@@ -162,7 +168,7 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
             )}
             {recentArticles && recentArticles.length > 0 && (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Recent Guides</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">{isFr ? 'Guides récents' : 'Recent Guides'}</p>
                 <div className="space-y-3">
                   {recentArticles.map((a: RecentArticle) => (
                     <Link key={a.slug} href={`/${locale}/guides/${a.slug}`} className="flex gap-3 group">
@@ -194,8 +200,8 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
 
       <div className="bg-[#191e3b] rounded-[2rem] p-8 text-white mt-16 flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
-          <h2 className="text-xl font-bold mb-2">{article.ctaTitle || 'Inspired by this reading?'}</h2>
-          {!article.ctaTitle && <p className="text-blue-200 text-sm">Find and compare your dream cottage across Canada now.</p>}
+          <h2 className="text-xl font-bold mb-2">{article.ctaTitle || (isFr ? 'Inspiré par cette lecture ?' : 'Inspired by this reading?')}</h2>
+          {!article.ctaTitle && <p className="text-blue-200 text-sm">{isFr ? 'Trouvez et comparez le chalet de vos rêves partout au Canada.' : 'Find and compare your dream cottage across Canada now.'}</p>}
         </div>
         {article.ctaLink ? (
           <a
@@ -204,11 +210,11 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
             rel="sponsored nofollow noopener noreferrer"
             className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-6 py-3 rounded-full font-bold transition-colors whitespace-nowrap text-sm"
           >
-            {article.ctaButton || 'Learn More'}
+            {article.ctaButton || (isFr ? 'En savoir plus' : 'Learn More')}
           </a>
         ) : (
           <Link href={`/${locale}`} className="bg-[#0f51ec] hover:bg-[#0d44c9] text-white px-6 py-3 rounded-full font-bold transition-colors whitespace-nowrap text-sm">
-            Back to Homepage
+            {isFr ? "Retour à l'accueil" : 'Back to Homepage'}
           </Link>
         )}
       </div>

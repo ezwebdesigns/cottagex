@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Eye, Plus, Trash2, Upload } from 'lucide-react';
+import { Eye, Plus, Trash2, Upload, Languages, Loader2 } from 'lucide-react';
 import {
   ADMIN_BTN_ICON_DANGER,
   ADMIN_BTN_PRIMARY,
@@ -12,6 +12,7 @@ import {
   ADMIN_SELECT_CLASS,
   ADMIN_SUBCARD_CLASS,
   ADMIN_TEXTAREA_CLASS,
+  AdminBadge,
   AdminCard,
   AdminLoadingState,
   AdminPageHeader,
@@ -32,6 +33,30 @@ export default function EditDestinationPage() {
   const [locationData, setLocationData] = useState<any>({ hero: {}, intro: { highlights: [] }, featured: {}, cta: {}, search: { columns: [] }, learnMore: { faq: [] }, about: {} });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pageLocale, setPageLocale] = useState<'en' | 'fr'>('en');
+  const [translationOf, setTranslationOf] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+
+  const translateDestination = async () => {
+    if (pageLocale !== 'en' || translationOf) return;
+    setTranslating(true);
+    try {
+      const res = await fetch(`/api/admin/pages/${params.id}/translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ publish: false }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.page?.id) {
+        router.push(`/${locale}/admin/destinations/${data.page.id}/edit`);
+      } else {
+        alert(data.error || 'Failed to create FR translation.');
+      }
+    } catch {
+      alert('Translation failed.');
+    }
+    setTranslating(false);
+  };
 
   useEffect(() => {
     fetch(`/api/admin/pages/${params.id}`).then(r => r.json()).then(data => {
@@ -39,6 +64,8 @@ export default function EditDestinationPage() {
       setTitle(p.title); setSlug(p.slug);
       setSeoTitle(p.seoTitle); setMetaDescription(p.metaDescription);
       setFeaturedImage(p.featuredImage || ''); setIsPublished(p.isPublished);
+      setPageLocale(p.locale || 'en');
+      setTranslationOf(p.translationOf || null);
       setLocationData(typeof p.locationData === 'object' && p.locationData !== null ? p.locationData : { hero: {}, intro: { highlights: [] }, featured: {}, cta: {}, search: { columns: [] }, learnMore: { faq: [] }, about: {} });
       setLoading(false);
     });
@@ -65,12 +92,29 @@ export default function EditDestinationPage() {
         description={`Published at /cottage-country/${slug || '...'}`}
         backHref={`/${locale}/admin/destinations`}
         backLabel="Back to Destinations"
+        badge={
+          <AdminBadge tone={pageLocale === 'fr' ? 'purple' : 'blue'}>
+            {pageLocale.toUpperCase()}
+          </AdminBadge>
+        }
         actions={
           <>
+            {pageLocale === 'en' && !translationOf && (
+              <button
+                type="button"
+                onClick={translateDestination}
+                disabled={translating}
+                className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 px-4 py-2 text-xs font-semibold transition disabled:opacity-50 cursor-pointer"
+                title="Translate to FR"
+              >
+                {translating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Languages className="w-3.5 h-3.5" />}
+                Translate to FR
+              </button>
+            )}
             {slug && (
               <button
                 type="button"
-                onClick={() => window.open(`/${locale}/cottage-country/${slug}?preview=true`, '_blank')}
+                onClick={() => window.open(`/${pageLocale}/cottage-country/${slug}?preview=1`, '_blank')}
                 className={ADMIN_BTN_SECONDARY}
               >
                 <Eye className="w-3.5 h-3.5" /> Preview
