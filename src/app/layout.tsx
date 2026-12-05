@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Radio_Canada } from "next/font/google";
+import { Radio_Canada, Urbanist } from "next/font/google";
 import Script from "next/script";
 import { OrganizationSchema, WebSiteSchema } from "@/components/seo/SchemaOrg";
 import "./globals.css";
@@ -9,6 +9,13 @@ const radioCanada = Radio_Canada({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-radio-canada",
+});
+
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-urbanist",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,7 +84,7 @@ export default async function RootLayout({
 
   if (maintenance) {
     return (
-      <html lang="en" className={`${radioCanada.variable} h-full antialiased`}>
+      <html lang="en" className={`${radioCanada.variable} ${urbanist.variable} h-full antialiased`}>
         <body className="min-h-full flex flex-col items-center justify-center bg-gray-50">
           <main className="text-center px-4">
             <h1 className="text-5xl font-bold text-gray-900 mb-4">Chalet Express</h1>
@@ -94,7 +101,7 @@ export default async function RootLayout({
   // headers() already called above
 
   return (
-    <html lang={locale} className={`${radioCanada.variable} h-full antialiased`}>
+    <html lang={locale} className={`${radioCanada.variable} ${urbanist.variable} h-full antialiased`}>
       <head>
         <OrganizationSchema />
         <WebSiteSchema />
