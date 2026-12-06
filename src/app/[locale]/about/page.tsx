@@ -35,10 +35,11 @@ export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   const isFr = locale === 'fr';
   const slugs = isFr ? ['about', 'a-propos'] : ['about'];
-  let cms: { title: string; content: string } | null = null;
+  let cms: { title: string; content: string; featuredImage?: string } | null = null;
+  let fallbackFeaturedImage: string | undefined;
   try {
-    const metaRows = await getCached<any[]>(`pages:meta:v3:${locale}:about`, () =>
-      db.select({ slug: pages.slug, locale: pages.locale, title: pages.title, isPublished: pages.isPublished }).from(pages).where(
+    const metaRows = await getCached<any[]>(`pages:meta:v4:${locale}:about`, () =>
+      db.select({ slug: pages.slug, locale: pages.locale, title: pages.title, featuredImage: pages.featuredImage, isPublished: pages.isPublished }).from(pages).where(
         and(
           inArray(pages.slug, slugs),
           eq(pages.isPublished, true),
@@ -48,6 +49,7 @@ export default async function AboutPage({ params }: Props) {
     const meta = metaRows.find((r: any) => r.locale === locale && r.slug === 'about')
       || metaRows.find((r: any) => r.locale === locale)
       || metaRows.find((r: any) => r.locale === 'en');
+    fallbackFeaturedImage = meta?.featuredImage || undefined;
     if (meta?.isPublished) {
       // Contenu lu en base à la volée (pas de cache Redis : pas de blob 4 Mo).
       const contentRows = await db.select({ content: pages.content }).from(pages).where(
@@ -59,11 +61,15 @@ export default async function AboutPage({ params }: Props) {
       ).limit(1);
       const content = contentRows[0]?.content || '';
       if (content.trim().length > 0) {
-        cms = { title: meta.title || (isFr ? 'À propos de Chalet Express' : 'About Chalet Express'), content };
+        cms = {
+          title: meta.title || (isFr ? 'À propos de Chalet Express' : 'About Chalet Express'),
+          content,
+          featuredImage: meta.featuredImage || undefined,
+        };
       }
     }
   } catch {}
   if (cms) return <StandardTemplate pageData={{ ...cms, type: 'about' }} />;
   // Aucune page CMS (ou contenu vide) : on garde le contenu intégré du template.
-  return <StandardTemplate pageData={{ title: isFr ? 'À propos de Chalet Express' : 'About Chalet Express', content: '', type: 'about' }} />;
+  return <StandardTemplate pageData={{ title: isFr ? 'À propos de Chalet Express' : 'About Chalet Express', content: '', featuredImage: fallbackFeaturedImage, type: 'about' }} />;
 }

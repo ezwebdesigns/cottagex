@@ -12,6 +12,7 @@ type StandardTemplateProps = {
     title: string;
     content: string;
     type: 'about' | 'terms' | 'default';
+    featuredImage?: string;
     updatedDate?: string;
     faq?: { question: string; answer: string }[];
   };
@@ -54,25 +55,6 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
   if (pageData.type === 'about') {
     const cmsContent = (pageData.content || '').trim();
     const defaultAboutTitle = isFr ? 'À propos de Chalet Express' : 'About Chalet Express';
-    if (cmsContent) {
-      return (
-        <div className="animate-in fade-in duration-300 max-w-4xl mx-auto px-4 py-12">
-          <BreadcrumbSchema items={[
-            { name: homeLabel, url: localePrefix },
-            { name: aboutLabel, url: pathname },
-          ]} />
-          <div className="bg-white p-8 md:p-12 rounded-[2rem] border border-slate-100 shadow-sm">
-            <h1 className="text-3xl font-extrabold text-[#191e3b] mb-6" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
-              {pageData.title || defaultAboutTitle}
-            </h1>
-            <div
-              className="prose prose-lg max-w-none text-slate-600 leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: qualifyExternalLinks(cmsContent) }}
-            />
-          </div>
-        </div>
-      );
-    }
     return (
       <div className="animate-in fade-in duration-300 max-w-5xl mx-auto px-4 py-12">
         <BreadcrumbSchema items={[
@@ -93,47 +75,56 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center mb-16">
           <div>
-            <h2 className="text-2xl font-bold text-[#191e3b] mb-4">{isFr ? 'Notre objectif' : 'Our Objective'}</h2>
-            <p className="text-slate-600 leading-relaxed mb-6">
-              {isFr ? (
-                <>
-                  Chez <strong>Chalet Express</strong>, notre objectif n&apos;est pas de vendre des locations directes, mais d&apos;inspirer les voyageurs et de sélectionner les plus beaux chalets de vacances partout au Canada.
-                </>
-              ) : (
-                <>
-                  At <strong>Chalet Express</strong>, our goal is not to sell direct rentals. Instead, we aim to inspire travelers and curate the absolute finest holiday cottage options across Canada.
-                </>
-              )}
-            </p>
-            <p className="text-slate-600 leading-relaxed mb-6">
-              {isFr ? (
-                <>
-                  Grâce à nos partenariats affiliés spécialisés avec des plateformes de référence comme <strong>VRBO et Expedia</strong>, nous combinons une connaissance locale du terrain avec des standards mondiaux de réservation sécurisée.
-                </>
-              ) : (
-                <>
-                  Through specialized affiliate partnerships with leading platforms like <strong>VRBO and Expedia</strong>, we combine native on-the-ground knowledge with global booking safety standards.
-                </>
-              )}
-            </p>
-            <ul className="space-y-3 font-medium text-slate-700">
-              <li className="flex items-center gap-2">
-                <CheckCircle className="text-[#0f51ec]" size={18} />
-                {isFr ? 'Sélections locales haut de gamme' : 'Premium Curated Local Selections'}
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="text-[#0f51ec]" size={18} />
-                {isFr ? 'Réservation directe via nos partenaires affiliés' : 'Direct Outgoing Affiliate Booking'}
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle className="text-[#0f51ec]" size={18} />
-                {isFr ? 'Aucun frais supplémentaire sur votre facture finale' : 'Zero extra costs on your final invoice'}
-              </li>
-            </ul>
+            {cmsContent ? (
+              <div
+                className="prose prose-base max-w-none text-slate-600 leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: qualifyExternalLinks(cmsContent) }}
+              />
+            ) : (
+              <>
+                <h2 className="text-2xl font-bold text-[#191e3b] mb-4">{isFr ? 'Notre objectif' : 'Our Objective'}</h2>
+                <p className="text-slate-600 leading-relaxed mb-6">
+                  {isFr ? (
+                    <>
+                      Chez <strong>Chalet Express</strong>, notre objectif n&apos;est pas de vendre des locations directes, mais d&apos;inspirer les voyageurs et de sélectionner les plus beaux chalets de vacances partout au Canada.
+                    </>
+                  ) : (
+                    <>
+                      At <strong>Chalet Express</strong>, our goal is not to sell direct rentals. Instead, we aim to inspire travelers and curate the absolute finest holiday cottage options across Canada.
+                    </>
+                  )}
+                </p>
+                <p className="text-slate-600 leading-relaxed mb-6">
+                  {isFr ? (
+                    <>
+                      Grâce à nos partenariats affiliés spécialisés avec des plateformes de référence comme <strong>VRBO et Expedia</strong>, nous combinons une connaissance locale du terrain avec des standards mondiaux de réservation sécurisée.
+                    </>
+                  ) : (
+                    <>
+                      Through specialized affiliate partnerships with leading platforms like <strong>VRBO and Expedia</strong>, we combine native on-the-ground knowledge with global booking safety standards.
+                    </>
+                  )}
+                </p>
+                <ul className="space-y-3 font-medium text-slate-700">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle className="text-[#0f51ec]" size={18} />
+                    {isFr ? 'Sélections locales haut de gamme' : 'Premium Curated Local Selections'}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle className="text-[#0f51ec]" size={18} />
+                    {isFr ? 'Réservation directe via nos partenaires affiliés' : 'Direct Outgoing Affiliate Booking'}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle className="text-[#0f51ec]" size={18} />
+                    {isFr ? 'Aucun frais supplémentaire sur votre facture finale' : 'Zero extra costs on your final invoice'}
+                  </li>
+                </ul>
+              </>
+            )}
           </div>
           <div className="relative h-96 rounded-3xl overflow-hidden shadow-md">
             <Image
-              src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&q=80&w=600"
+              src={pageData.featuredImage || "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&q=80&w=1000"}
               alt={isFr ? "Intérieur chaleureux d’un chalet en bois en forêt canadienne" : 'Cozy wooden cabin interior in a Canadian forest setting'}
               fill
               className="object-cover"
