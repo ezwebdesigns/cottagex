@@ -63,7 +63,7 @@ export function ArticleSchema({ title, description, image, date, dateModified, u
     ? image.startsWith('http')
       ? image
       : `${SITE_URL}${image.startsWith('/') ? '' : '/'}${image}`
-    : `${SITE_URL}/og-default.jpg`;
+    : 'https://images.unsplash.com/photo-1475855581690-80accde3ae2b?auto=format&fit=crop&q=80&w=1200';
 
   const headline = title.length > 110 ? title.substring(0, 107) + '...' : title;
 
@@ -172,16 +172,18 @@ export function ItemListSchema({ items, url }: {
     if (item.image) product.image = item.image;
     if (item.url) product.url = item.url;
 
-    const offer: Record<string, any> = {
-      '@type': 'Offer',
-      priceCurrency: 'CAD',
-      availability: 'https://schema.org/InStock',
-    };
-    if (item.url) offer.url = item.url;
-    if (item.price != null) offer.price = item.price;
-    product.offers = offer;
+    if (item.price != null && item.price > 0) {
+      const offer: Record<string, any> = {
+        '@type': 'Offer',
+        price: item.price,
+        priceCurrency: 'CAD',
+        availability: 'https://schema.org/InStock',
+      };
+      if (item.url) offer.url = item.url;
+      product.offers = offer;
+    }
 
-    if (item.rating != null) {
+    if (item.rating != null && item.rating > 0) {
       product.aggregateRating = {
         '@type': 'AggregateRating',
         ratingValue: item.rating,

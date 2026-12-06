@@ -13,7 +13,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 const PROVINCE_SLUGS = new Set([
   'ontario', 'quebec', 'alberta', 'british-columbia', 'nova-scotia',
-  'new-brunswick', 'manitoba', 'saskatchewan', 'pei', 'newfoundland',
+  'new-brunswick', 'manitoba', 'saskatchewan', 'pei',
 ]);
 
 const SHORTCODE_REGEX = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?\]/;

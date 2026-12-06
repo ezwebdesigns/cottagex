@@ -72,7 +72,7 @@ export default function LocationTemplate({ locale, slug, pageData, name: namePro
   return (
     <div className="min-h-screen bg-white">
       <BreadcrumbSchema items={[
-        { name: 'Home', url: `/${locale}` },
+        { name: locale === 'fr' ? 'Accueil' : 'Home', url: `/${locale}` },
         { name: locName, url: `/${locale}/cottage-country/${slug}` },
       ]} />
       <PlaceSchema

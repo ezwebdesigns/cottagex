@@ -65,11 +65,20 @@ export async function generateStaticParams() {
   return locales.flatMap(locale => [{ locale, slug: undefined }]);
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug?: string[] }> }): Promise<Metadata> {
-  const { locale, slug } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ locale, slug }, sp] = await Promise.all([params, searchParams]);
   const { locationSlug, querySlug } = parseSlug(slug);
   const query = formatTitle(querySlug);
   const location = formatTitle(locationSlug);
+
+  const hasFilterParams = Boolean(
+    firstParam(sp.province).trim() ||
+    firstParam(sp.city).trim() ||
+    firstParam(sp.maxPrice).trim() ||
+    firstParam(sp.bedrooms).trim(),
+  );
+  const rawPage = parseInt(firstParam(sp.page) || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage > 1 ? rawPage : 1;
 
   const hasQuery = !!querySlug;
   const hasLocation = !!locationSlug;
@@ -77,11 +86,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   // FR templates are hand-written (slugs stay EN; DeepL can't translate
   // dynamic URL segments at runtime).
   const isFr = locale === 'fr';
-  const title = hasQuery && hasLocation
+  const baseTitle = hasQuery && hasLocation
     ? (isFr ? `${query} — Chalets à ${location}` : `${query} Cottages in ${location}`)
     : hasQuery
       ? (isFr ? `Chalets ${query}` : `${query} Cottages`)
       : (isFr ? 'Recherche de chalets au Canada' : 'Search Canadian Cottage Rentals');
+  const title = page > 1 && !hasFilterParams ? `${baseTitle} — Page ${page}` : baseTitle;
   const description = hasQuery && hasLocation
     ? (isFr
       ? `Trouvez des chalets ${query.toLowerCase()} à ${location}. Parcourez les locations de vacances haut de gamme au Canada avec réservation sécurisée VRBO.`
@@ -118,7 +128,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title,
     description,
-    robots: hasResults ? undefined : { index: false, follow: true },
+    robots: (!hasResults || hasFilterParams) ? { index: false, follow: true } : undefined,
     alternates: {
       canonical,
       languages: {

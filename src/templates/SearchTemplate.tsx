@@ -291,16 +291,18 @@ export default function SearchTemplate({
     normalizedActiveProvince !== 'all' ||
     activeCity !== 'all';
 
+  const searchPath = slug ? `/${locale}/search/${slug}` : `/${locale}/search`;
+
   return (
     <div className="min-h-screen bg-white">
       <BreadcrumbSchema items={[
-        { name: 'Home', url: `/${locale}` },
-        { name: locName || 'Search', url: `/${locale}/search/${slug}` },
+        { name: isFr ? 'Accueil' : 'Home', url: `/${locale}` },
+        { name: locName || (isFr ? 'Recherche' : 'Search'), url: searchPath },
       ]} />
 
       {(cottages || []).length > 0 && (
         <ItemListSchema
-          url={`https://chaletexpress.com/${locale}/search/${slug}`}
+          url={`https://chaletexpress.com${searchPath}`}
           items={(cottages || []).slice(0, 24).map((c) => ({
             name: c.name,
             image: c.thumbnail || (Array.isArray(c.photos) && c.photos[0]) || undefined,
@@ -443,7 +445,7 @@ export default function SearchTemplate({
 
         <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 transition-opacity ${isPending ? 'opacity-60' : ''}`}>
           {resultCards.map((chalet) => (
-            <PropertyCard key={chalet.id} chalet={chalet} categoryBadge={categoryLabel || undefined} />
+            <PropertyCard key={chalet.id} chalet={chalet} categoryBadge={categoryLabel || undefined} withSchema={false} />
           ))}
         </div>
 

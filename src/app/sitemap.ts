@@ -10,13 +10,13 @@ const BASE_URL = 'https://chaletexpress.com';
 // entry here must resolve to a real route, otherwise the sitemap lists 404s.
 const provinces = [
   'ontario', 'quebec', 'alberta', 'british-columbia', 'nova-scotia',
-  'new-brunswick', 'manitoba', 'saskatchewan', 'pei', 'newfoundland',
+  'new-brunswick', 'manitoba', 'pei',
 ];
 
 // CMS slugs colliding with static routes or destinations — never indexed
 // as standalone /{slug} pages.
 const RESERVED_SLUGS = new Set([
-  ...provinces, 'about', 'contact', 'guides', 'terms',
+  ...provinces, 'about', 'a-propos', 'contact', 'guides', 'terms',
   'search', 'cottage-country', 'p', 'admin',
 ]);
 
@@ -58,6 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const locale of locales as readonly string[]) {
       languages[locale] = `${BASE_URL}/${locale}${path}`;
     }
+    languages['x-default'] = `${BASE_URL}/en${path}`;
     return (locales as readonly string[]).map((locale) => ({
       url: `${BASE_URL}/${locale}${path}`,
       ...(opts.lastModified ? { lastModified: opts.lastModified } : {}),
