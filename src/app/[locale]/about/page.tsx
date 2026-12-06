@@ -23,8 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: "About Chalet Express",
+      title: meta.title,
       description: meta.description,
+      locale: locale === 'fr' ? 'fr_CA' : 'en_CA',
       images: [{ url: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&q=80&w=1200", width: 1200, height: 630 }],
     },
   };
@@ -32,34 +33,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
+  const isFr = locale === 'fr';
+  const slugs = isFr ? ['about', 'a-propos'] : ['about'];
   let cms: { title: string; content: string } | null = null;
   try {
-    const metaRows = await getCached<any[]>(`pages:meta:v2:${locale}:about`, () =>
-      db.select({ locale: pages.locale, title: pages.title, isPublished: pages.isPublished }).from(pages).where(
+    const metaRows = await getCached<any[]>(`pages:meta:v3:${locale}:about`, () =>
+      db.select({ slug: pages.slug, locale: pages.locale, title: pages.title, isPublished: pages.isPublished }).from(pages).where(
         and(
-          eq(pages.slug, 'about'),
+          inArray(pages.slug, slugs),
           eq(pages.isPublished, true),
-          inArray(pages.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
+          inArray(pages.locale, isFr ? ['fr', 'en'] : ['en']),
         ),
-      ).limit(2), 86400);
-    const meta = metaRows.find((r: any) => r.locale === locale) || metaRows.find((r: any) => r.locale === 'en');
+      ).limit(4), 86400);
+    const meta = metaRows.find((r: any) => r.locale === locale && r.slug === 'about')
+      || metaRows.find((r: any) => r.locale === locale)
+      || metaRows.find((r: any) => r.locale === 'en');
     if (meta?.isPublished) {
       // Contenu lu en base à la volée (pas de cache Redis : pas de blob 4 Mo).
-      const contentRows = await db.select({ locale: pages.locale, content: pages.content, isPublished: pages.isPublished }).from(pages).where(
+      const contentRows = await db.select({ content: pages.content }).from(pages).where(
         and(
-          eq(pages.slug, 'about'),
+          eq(pages.slug, meta.slug),
+          eq(pages.locale, meta.locale),
           eq(pages.isPublished, true),
-          inArray(pages.locale, locale === 'fr' ? ['fr', 'en'] : ['en']),
         ),
-      ).limit(2);
-      const row = contentRows.find((r: any) => r.locale === locale) || contentRows.find((r: any) => r.locale === 'en');
-      const content = row?.content || '';
+      ).limit(1);
+      const content = contentRows[0]?.content || '';
       if (content.trim().length > 0) {
-        cms = { title: meta.title || 'About Chalet Express', content };
+        cms = { title: meta.title || (isFr ? 'À propos de Chalet Express' : 'About Chalet Express'), content };
       }
     }
   } catch {}
   if (cms) return <StandardTemplate pageData={{ ...cms, type: 'about' }} />;
   // Aucune page CMS (ou contenu vide) : on garde le contenu intégré du template.
-  return <StandardTemplate pageData={{ title: 'About Chalet Express', content: '', type: 'about' }} />;
+  return <StandardTemplate pageData={{ title: isFr ? 'À propos de Chalet Express' : 'About Chalet Express', content: '', type: 'about' }} />;
 }

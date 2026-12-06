@@ -20,13 +20,17 @@ type StandardTemplateProps = {
 export default function StandardTemplate({ pageData }: StandardTemplateProps) {
   const pathname = usePathname();
   const localePrefix = pathname?.startsWith('/fr') ? '/fr' : '/en';
+  const isFr = localePrefix === '/fr';
+  const homeLabel = isFr ? 'Accueil' : 'Home';
+  const aboutLabel = isFr ? 'À propos' : 'About';
+  const termsLabel = isFr ? 'Conditions générales' : 'Terms of Service';
 
   if (pageData.type === 'terms') {
     return (
       <div className="animate-in fade-in duration-300 max-w-4xl mx-auto px-4 py-12">
         <BreadcrumbSchema items={[
-          { name: 'Home', url: localePrefix },
-          { name: 'Terms of Service', url: pathname },
+          { name: homeLabel, url: localePrefix },
+          { name: termsLabel, url: pathname },
         ]} />
         <div className="bg-white p-8 md:p-12 rounded-[2rem] border border-slate-100 shadow-sm">
           <div className="flex items-center gap-2 text-[#0f51ec] font-semibold text-sm mb-4">
@@ -49,16 +53,17 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
 
   if (pageData.type === 'about') {
     const cmsContent = (pageData.content || '').trim();
+    const defaultAboutTitle = isFr ? 'À propos de Chalet Express' : 'About Chalet Express';
     if (cmsContent) {
       return (
         <div className="animate-in fade-in duration-300 max-w-4xl mx-auto px-4 py-12">
           <BreadcrumbSchema items={[
-            { name: 'Home', url: localePrefix },
-            { name: 'About', url: pathname },
+            { name: homeLabel, url: localePrefix },
+            { name: aboutLabel, url: pathname },
           ]} />
           <div className="bg-white p-8 md:p-12 rounded-[2rem] border border-slate-100 shadow-sm">
             <h1 className="text-3xl font-extrabold text-[#191e3b] mb-6" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
-              {pageData.title || 'About Chalet Express'}
+              {pageData.title || defaultAboutTitle}
             </h1>
             <div
               className="prose prose-lg max-w-none text-slate-600 leading-relaxed"
@@ -71,32 +76,70 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
     return (
       <div className="animate-in fade-in duration-300 max-w-5xl mx-auto px-4 py-12">
         <BreadcrumbSchema items={[
-          { name: 'Home', url: localePrefix },
-          { name: 'About', url: pathname },
+          { name: homeLabel, url: localePrefix },
+          { name: aboutLabel, url: pathname },
         ]} />
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-[#0f51ec] font-bold text-xs uppercase bg-blue-50 px-3 py-1.5 rounded-full tracking-wider">Our Story</span>
-          <h1 className="text-3xl md:text-5xl font-bold text-[#191e3b] mt-4 mb-3">{pageData.title || 'About Chalet Express'}</h1>
-          <p className="text-slate-500 text-base">We are the premier directory for wild outdoor lovers looking for premium escapes in Canada.</p>
+          <span className="text-[#0f51ec] font-bold text-xs uppercase bg-blue-50 px-3 py-1.5 rounded-full tracking-wider">
+            {isFr ? 'Notre histoire' : 'Our Story'}
+          </span>
+          <h1 className="text-3xl md:text-5xl font-bold text-[#191e3b] mt-4 mb-3">{pageData.title || defaultAboutTitle}</h1>
+          <p className="text-slate-500 text-base">
+            {isFr
+              ? "Nous sommes le répertoire de référence pour les amateurs de plein air à la recherche d'escapades haut de gamme au Canada."
+              : 'We are the premier directory for wild outdoor lovers looking for premium escapes in Canada.'}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center mb-16">
           <div>
-            <h2 className="text-2xl font-bold text-[#191e3b] mb-4">Our Objective</h2>
+            <h2 className="text-2xl font-bold text-[#191e3b] mb-4">{isFr ? 'Notre objectif' : 'Our Objective'}</h2>
             <p className="text-slate-600 leading-relaxed mb-6">
-              At <strong>Chalet Express</strong>, our goal is not to sell direct rentals. Instead, we aim to inspire travelers and curate the absolute finest holiday cottage options across Canada.
+              {isFr ? (
+                <>
+                  Chez <strong>Chalet Express</strong>, notre objectif n&apos;est pas de vendre des locations directes, mais d&apos;inspirer les voyageurs et de sélectionner les plus beaux chalets de vacances partout au Canada.
+                </>
+              ) : (
+                <>
+                  At <strong>Chalet Express</strong>, our goal is not to sell direct rentals. Instead, we aim to inspire travelers and curate the absolute finest holiday cottage options across Canada.
+                </>
+              )}
             </p>
             <p className="text-slate-600 leading-relaxed mb-6">
-              Through specialized affiliate partnerships with leading platforms like <strong>VRBO and Expedia</strong>, we combine native on-the-ground knowledge with global booking safety standards.
+              {isFr ? (
+                <>
+                  Grâce à nos partenariats affiliés spécialisés avec des plateformes de référence comme <strong>VRBO et Expedia</strong>, nous combinons une connaissance locale du terrain avec des standards mondiaux de réservation sécurisée.
+                </>
+              ) : (
+                <>
+                  Through specialized affiliate partnerships with leading platforms like <strong>VRBO and Expedia</strong>, we combine native on-the-ground knowledge with global booking safety standards.
+                </>
+              )}
             </p>
             <ul className="space-y-3 font-medium text-slate-700">
-              <li className="flex items-center gap-2"><CheckCircle className="text-[#0f51ec]" size={18} /> Premium Curated Local Selections</li>
-              <li className="flex items-center gap-2"><CheckCircle className="text-[#0f51ec]" size={18} /> Direct Outgoing Affiliate Booking</li>
-              <li className="flex items-center gap-2"><CheckCircle className="text-[#0f51ec]" size={18} /> Zero extra costs on your final invoice</li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="text-[#0f51ec]" size={18} />
+                {isFr ? 'Sélections locales haut de gamme' : 'Premium Curated Local Selections'}
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="text-[#0f51ec]" size={18} />
+                {isFr ? 'Réservation directe via nos partenaires affiliés' : 'Direct Outgoing Affiliate Booking'}
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle className="text-[#0f51ec]" size={18} />
+                {isFr ? 'Aucun frais supplémentaire sur votre facture finale' : 'Zero extra costs on your final invoice'}
+              </li>
             </ul>
           </div>
           <div className="relative h-96 rounded-3xl overflow-hidden shadow-md">
-            <Image src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&q=80&w=600" alt="Cozy wooden cabin interior in a Canadian forest setting" fill className="object-cover" sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" />
+            <Image
+              src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&q=80&w=600"
+              alt={isFr ? "Intérieur chaleureux d’un chalet en bois en forêt canadienne" : 'Cozy wooden cabin interior in a Canadian forest setting'}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 50vw"
+              loading="lazy"
+            />
           </div>
         </div>
       </div>
@@ -106,7 +149,7 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
   return (
     <div className="animate-in fade-in duration-300 max-w-4xl mx-auto px-4 py-12">
       <BreadcrumbSchema items={[
-        { name: 'Home', url: localePrefix },
+        { name: homeLabel, url: localePrefix },
         { name: pageData.title, url: pathname },
       ]} />
       <div className="bg-white p-8 md:p-12 rounded-[2rem] border border-slate-100 shadow-sm">
