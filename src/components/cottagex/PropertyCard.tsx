@@ -34,9 +34,12 @@ type PropertyCardProps = {
   withSchema?: boolean;
   // Compact density for narrow article columns (shortcode card grids).
   compact?: boolean;
+  // Optional callback to open a quick-view modal on card click while keeping
+  // the bottom-right CTA button as a direct outbound affiliate link.
+  onQuickView?: (chalet: Chalet) => void;
 };
 
-export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, categoryBadge, withSchema = true, compact = false }: PropertyCardProps) {
+export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, categoryBadge, withSchema = true, compact = false, onQuickView }: PropertyCardProps) {
   const t = useTranslations();
   const badgeLabel = categoryBadge || (t.raw('badges') as Record<string, string>)[chalet.badge] || chalet.badge;
   const starCount = Math.min(5, Math.max(0, Math.round(chalet.rating || 0)));
@@ -65,13 +68,18 @@ export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, cat
     };
   }
 
-  return (
-    <a
-      href={chalet.vrboUrl}
-      target="_blank"
-      rel="sponsored nofollow noopener noreferrer"
-      className="group block rounded-2xl overflow-hidden bg-white border border-slate-100 hover:shadow-md hover:border-slate-200 transition-all"
-    >
+  const ctaButton = chalet.price > 0 ? (
+    <span className={`flex items-center justify-center rounded-full bg-[#0f51ec] text-white group-hover:bg-[#0d44c9] transition-colors ${compact ? 'w-6 h-6' : 'w-7 h-7'}`}>
+      <ArrowUpRight className={compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+    </span>
+  ) : (
+    <span className="ml-auto px-3 py-1.5 rounded-full bg-[#0f51ec] text-white text-[11px] font-semibold group-hover:bg-[#0d44c9] transition-colors">
+      {t('properties.checkPricing')}
+    </span>
+  );
+
+  const cardInner = (
+    <>
       <div className="relative aspect-[4/3] overflow-hidden">
         <Image
           src={chalet.image}
@@ -86,6 +94,7 @@ export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, cat
         </div>
         {onToggleFavorite && (
           <button
+            type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleFavorite(chalet); }}
             className="absolute top-2 right-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/80 backdrop-blur flex items-center justify-center hover:bg-white transition-colors"
           >
@@ -127,20 +136,57 @@ export default function PropertyCard({ chalet, isFavorite, onToggleFavorite, cat
               </>
             )}
           </div>
-          {chalet.price > 0 ? (
-            <span className={`flex items-center justify-center rounded-full bg-[#0f51ec] text-white group-hover:bg-[#0d44c9] transition-colors ${compact ? 'w-6 h-6' : 'w-7 h-7'}`}>
-              <ArrowUpRight className={compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-            </span>
+          {onQuickView ? (
+            <a
+              href={chalet.vrboUrl}
+              target="_blank"
+              rel="sponsored nofollow noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              aria-label={t('properties.checkPricing')}
+              className={chalet.price > 0 ? 'shrink-0' : 'ml-auto'}
+            >
+              {ctaButton}
+            </a>
           ) : (
-            <span className="ml-auto px-3 py-1.5 rounded-full bg-[#0f51ec] text-white text-[11px] font-semibold group-hover:bg-[#0d44c9] transition-colors">
-              {t('properties.checkPricing')}
-            </span>
+            ctaButton
           )}
         </div>
       </div>
       {withSchema && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       )}
+    </>
+  );
+
+  const cardClassName = 'group block rounded-2xl overflow-hidden bg-white border border-slate-100 hover:shadow-md hover:border-slate-200 transition-all';
+
+  if (onQuickView) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onQuickView(chalet)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onQuickView(chalet);
+          }
+        }}
+        className={`${cardClassName} cursor-pointer text-left`}
+      >
+        {cardInner}
+      </div>
+    );
+  }
+
+  return (
+    <a
+      href={chalet.vrboUrl}
+      target="_blank"
+      rel="sponsored nofollow noopener noreferrer"
+      className={cardClassName}
+    >
+      {cardInner}
     </a>
   );
 }

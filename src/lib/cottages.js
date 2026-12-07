@@ -460,3 +460,71 @@ export async function getCottagesCount(opts = {}) {
     }
   }, 86400, { emptyTtlSeconds: 60 })
 }
+
+function dedupeStrings(arr, maxItems = Infinity, filterFn = null) {
+  if (!Array.isArray(arr)) return []
+  const seen = new Set()
+  const out = []
+  for (const item of arr) {
+    if (typeof item !== 'string') continue
+    const trimmed = item.trim()
+    if (!trimmed) continue
+    if (filterFn && !filterFn(trimmed)) continue
+    const key = trimmed.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(trimmed)
+    if (out.length >= maxItems) break
+  }
+  return out
+}
+
+function parsePositiveInt(val) {
+  if (val == null) return null
+  const n = parseInt(String(val), 10)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+export async function getCottageDetailById(id) {
+  if (typeof id !== 'string') return null
+  const cleanId = id.trim()
+  if (!cleanId || cleanId.length > 200) return null
+
+  return getCached(`cottage-detail:v1:${cleanId}`, async () => {
+    let client
+    try {
+      client = await getPool().connect()
+      const { rows } = await client.query(
+        `SELECT id, photos, amenities, excluded_amenities, check_in_time, check_out_time,
+                categories, description, sqm, price_before_taxes, sleeps, bedrooms, bathrooms
+         FROM affiliatecottages
+         WHERE id = $1 AND is_hidden = false
+         LIMIT 1`,
+        [cleanId],
+      )
+      const row = rows[0]
+      if (!row) return null
+      const desc = typeof row.description === 'string' && row.description.trim() ? row.description.trim() : null
+      const checkIn = typeof row.check_in_time === 'string' && row.check_in_time.trim() ? row.check_in_time.trim() : null
+      const checkOut = typeof row.check_out_time === 'string' && row.check_out_time.trim() ? row.check_out_time.trim() : null
+
+      return {
+        id: row.id,
+        photos: dedupeStrings(row.photos, 8, (s) => s.startsWith('http') || s.startsWith('/')),
+        amenities: dedupeStrings(row.amenities),
+        excluded_amenities: dedupeStrings(row.excluded_amenities, 8),
+        check_in_time: checkIn,
+        check_out_time: checkOut,
+        categories: dedupeStrings(row.categories),
+        description: desc,
+        sqm: parsePositiveInt(row.sqm),
+        price_before_taxes: parsePositiveInt(row.price_before_taxes),
+        sleeps: parsePositiveInt(row.sleeps),
+        bedrooms: parsePositiveInt(row.bedrooms),
+        bathrooms: parsePositiveInt(row.bathrooms),
+      }
+    } finally {
+      if (client) client.release()
+    }
+  }, 86400, { emptyTtlSeconds: 60 })
+}

@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Home as HomeIcon, Sailboat, Bath, Users, Gem, PawPrint, Heart, Trees, TreePine, Umbrella, Building2, Snowflake, Waves, Footprints, Mountain, Kayak, ChevronLeft, ChevronRight } from 'lucide-react';
-import PropertyCard from '@/components/cottagex/PropertyCard';
+import PropertyCard, { type Chalet } from '@/components/cottagex/PropertyCard';
+import CottageQuickViewModal from '@/components/cottagex/CottageQuickViewModal';
 import CTASection from '@/components/cottagex/CTASection';
 import SearchFaq from '@/components/cottagex/SearchFaq';
 import SearchFilters from '@/components/cottagex/SearchFilters';
@@ -185,6 +186,7 @@ export default function SearchTemplate({
 }: SearchTemplateProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [quickViewChalet, setQuickViewChalet] = useState<Chalet | null>(null);
 
   const segments = slug.split('/').filter(Boolean);
   const lastSegment = segments[segments.length - 1] || '';
@@ -466,7 +468,13 @@ export default function SearchTemplate({
 
         <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 transition-opacity ${isPending ? 'opacity-60' : ''}`}>
           {resultCards.map((chalet) => (
-            <PropertyCard key={chalet.id} chalet={chalet} categoryBadge={categoryLabel || undefined} withSchema={false} />
+            <PropertyCard
+              key={chalet.id}
+              chalet={chalet}
+              categoryBadge={categoryLabel || undefined}
+              withSchema={false}
+              onQuickView={setQuickViewChalet}
+            />
           ))}
         </div>
 
@@ -542,6 +550,14 @@ export default function SearchTemplate({
       <SearchFaq data={searchFaq as any} location={faqLocation} province={faqProvince} locale={locale} />
 
       <SearchInspirations data={searchInspirations as any} locale={locale} />
+
+      {quickViewChalet && (
+        <CottageQuickViewModal
+          chalet={quickViewChalet}
+          locale={locale}
+          onClose={() => setQuickViewChalet(null)}
+        />
+      )}
 
     </div>
   );
