@@ -293,6 +293,62 @@ export default function SearchTemplate({
 
   const searchPath = slug ? `/${locale}/search/${slug}` : `/${locale}/search`;
 
+  const provinceSeg = segments.find(seg => PROVINCE_SLUGS.has(seg));
+  const locationSegs = segments.filter(seg => !CATEGORY_IDS.has(seg) && seg !== 'all' && seg !== 'canada');
+  const provinceLabelMap = isFr ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
+
+  let dynamicLocationLabel = 'Canada';
+  if (isProvincePage && activeCity !== 'all') {
+    dynamicLocationLabel = formatDestinationSlug(activeCity);
+  } else if (isProvincePage && provinceSeg) {
+    dynamicLocationLabel = provinceLabelMap[provinceSeg] || formatDestinationSlug(provinceSeg);
+  } else if (normalizedActiveProvince !== 'all') {
+    dynamicLocationLabel = provinceLabelMap[normalizedActiveProvince] || formatDestinationSlug(normalizedActiveProvince);
+  } else if (locationSegs.length > 0) {
+    dynamicLocationLabel = formatDestinationSlug(locationSegs.join('-'));
+  }
+
+  const dynamicSubtitle = effectiveTotal === 0
+    ? (isFr ? `0 chalet : ${dynamicLocationLabel}` : `0 cottages : ${dynamicLocationLabel}`)
+    : effectiveTotal === 1
+      ? (isFr ? `1 chalet : ${dynamicLocationLabel}` : `1 cottage : ${dynamicLocationLabel}`)
+      : (isFr ? `Plus de ${effectiveTotal} chalets : ${dynamicLocationLabel}` : `Over ${effectiveTotal} cottages : ${dynamicLocationLabel}`);
+
+  const destinationSelect = showProvinceDropdown ? {
+    value: normalizedActiveProvince,
+    ariaLabel: isFr ? 'Trier par province' : 'Sort by province',
+    onChange: (val: string) => navigateWithParams({ province: val, page: 1 }),
+    allLabel: isFr ? `Toutes les provinces (${facetTotal})` : `All Provinces (${facetTotal})`,
+    options: facetProvinces.map((p) => {
+      const key = toSlugKey(p.name);
+      return { value: key, label: `${provinceLabelMap[key] || p.name} (${p.count})` };
+    }),
+  } : showCityDropdown ? {
+    value: activeCity,
+    ariaLabel: isFr ? 'Trier par ville' : 'Sort by city',
+    onChange: (val: string) => navigateWithParams({ city: val, page: 1 }),
+    allLabel: isFr ? `Toutes les villes (${facetTotal})` : `All Cities (${facetTotal})`,
+    options: facetCities.map((c) => ({
+      value: c.slug,
+      label: `${formatDestinationSlug(c.slug)} (${c.count})`,
+    })),
+  } : null;
+
+  const mobileDestinationSelect = destinationSelect ? (
+    <select
+      value={destinationSelect.value}
+      disabled={isPending}
+      onChange={(e) => destinationSelect.onChange(e.target.value)}
+      aria-label={destinationSelect.ariaLabel}
+      className="sm:hidden shrink-0 px-3 py-1.5 rounded-full border border-slate-200 bg-white text-xs font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60 whitespace-nowrap"
+    >
+      <option value="all">{destinationSelect.allLabel}</option>
+      {destinationSelect.options.map((opt) => (
+        <option key={opt.value} value={opt.value}>{opt.label}</option>
+      ))}
+    </select>
+  ) : null;
+
   return (
     <div className="min-h-screen bg-white">
       <BreadcrumbSchema items={[
@@ -326,14 +382,14 @@ export default function SearchTemplate({
         />
       )}
 
-      <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white text-center">
+      <section className="pt-6 pb-4 sm:py-12 px-4 sm:px-6 lg:px-8 bg-white text-center">
         <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#191e3b]" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>{heroTitle}</h1>
         {heroSubtitle && <p className="text-base sm:text-lg text-slate-500 mt-2 max-w-2xl mx-auto">{heroSubtitle}</p>}
       </section>
 
       {categories && categories.length > 0 && (
-        <section className="pb-8 sm:pb-10 px-4 sm:px-6 lg:px-8 bg-white">
-          <CategoryScroller variant="light" className="flex justify-center gap-4 sm:gap-5 lg:gap-7 overflow-x-auto [&::-webkit-scrollbar]:hidden pb-2" style={{ scrollbarWidth: 'none' }}>
+        <section className="pb-2 sm:pb-6 px-4 sm:px-6 lg:px-8 bg-white">
+          <CategoryScroller variant="light" className="flex justify-center gap-4 sm:gap-5 lg:gap-7 overflow-x-auto [&::-webkit-scrollbar]:hidden pb-1" style={{ scrollbarWidth: 'none' }}>
             {categories.map((cat: Category) => {
               const Icon = categoryIconMap[cat.id] || Mountain;
               return (
@@ -351,8 +407,8 @@ export default function SearchTemplate({
         </section>
       )}
 
-      <section id="search-results-section" className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-8">
+      <section id="search-results-section" className="pt-3 pb-10 sm:pt-8 sm:pb-14 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-3 sm:mb-5">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#191e3b]" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
               {effectiveTotal > 0
@@ -361,72 +417,37 @@ export default function SearchTemplate({
                   : `${effectiveTotal} result${effectiveTotal > 1 ? 's' : ''} found`))
                 : (isFr ? 'Aucun résultat' : 'No results found')}
             </h2>
-            <p className="text-sm text-slate-500 mt-1">{(searchResults?.subtitle as string) || locName || (isFr ? 'Toutes les destinations' : 'All locations')}</p>
+            <p className="text-sm text-slate-500 mt-1">{dynamicSubtitle}</p>
           </div>
 
-          {showProvinceDropdown && (
-            <div className="flex items-center gap-2">
+          {destinationSelect && (
+            <div className="hidden sm:flex items-center gap-2">
               <span className="text-sm font-medium text-slate-500">
                 {isFr ? 'Trier par destination' : 'Sort by Destination'}
               </span>
               <select
-                value={normalizedActiveProvince}
+                value={destinationSelect.value}
                 disabled={isPending}
-                onChange={(e) => navigateWithParams({ province: e.target.value, page: 1 })}
-                aria-label={isFr ? 'Trier par province' : 'Sort by province'}
+                onChange={(e) => destinationSelect.onChange(e.target.value)}
+                aria-label={destinationSelect.ariaLabel}
                 className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60"
               >
-                <option value="all">
-                  {isFr
-                    ? `Toutes les provinces (${facetTotal})`
-                    : `All Provinces (${facetTotal})`}
-                </option>
-                {facetProvinces.map((p) => {
-                  const key = toSlugKey(p.name);
-                  const names = isFr ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
-                  return (
-                    <option key={p.name} value={key}>
-                      {names[key] || p.name} ({p.count})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
-
-          {showCityDropdown && (
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-500">
-                {isFr ? 'Trier par destination' : 'Sort by Destination'}
-              </span>
-              <select
-                value={activeCity}
-                disabled={isPending}
-                onChange={(e) => navigateWithParams({ city: e.target.value, page: 1 })}
-                aria-label={isFr ? 'Trier par ville' : 'Sort by city'}
-                className="px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60"
-              >
-                <option value="all">
-                  {isFr
-                    ? `Toutes les villes (${facetTotal})`
-                    : `All Cities (${facetTotal})`}
-                </option>
-                {facetCities.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {formatDestinationSlug(c.slug)} ({c.count})
-                  </option>
+                <option value="all">{destinationSelect.allLabel}</option>
+                {destinationSelect.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
             </div>
           )}
         </div>
 
-        <div className="mb-8">
+        <div className="mb-4 sm:mb-7">
           <SearchFilters
             locale={locale}
             priceCeil={priceCeil}
             filters={{ maxPrice: activeMaxPrice, minBedrooms: activeMinBedrooms }}
             disabled={isPending}
+            leadingSlot={mobileDestinationSelect}
             onChange={(next) => navigateWithParams({
               maxPrice: next.maxPrice,
               bedrooms: next.minBedrooms,

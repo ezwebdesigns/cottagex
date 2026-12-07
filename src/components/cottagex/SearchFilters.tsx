@@ -15,10 +15,11 @@ type SearchFiltersProps = {
   onReset: () => void;
   isActive: boolean;
   disabled?: boolean;
+  leadingSlot?: React.ReactNode;
 };
 
 const selectCls =
-  'px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60';
+  'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-medium text-[#191e3b] focus:outline-none focus:ring-2 focus:ring-[#0f51ec] disabled:opacity-60 whitespace-nowrap';
 
 export const EMPTY_FILTERS: Filters = {
   maxPrice: null,
@@ -26,7 +27,7 @@ export const EMPTY_FILTERS: Filters = {
 };
 
 export default function SearchFilters({
-  locale, priceCeil, filters, onChange, onReset, isActive, disabled = false,
+  locale, priceCeil, filters, onChange, onReset, isActive, disabled = false, leadingSlot,
 }: SearchFiltersProps) {
   const fr = locale === 'fr';
   const [draftMaxPrice, setDraftMaxPrice] = useState<number | null>(filters.maxPrice);
@@ -64,8 +65,13 @@ export default function SearchFilters({
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 bg-white text-sm font-medium text-[#191e3b]">
+    <div
+      className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0 py-0.5"
+      style={{ scrollbarWidth: 'none' }}
+    >
+      {leadingSlot}
+
+      <label className="shrink-0 flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-medium text-[#191e3b] whitespace-nowrap">
         <span className="text-slate-500">{fr ? 'Prix max' : 'Max price'}</span>
         <input
           type="range"
@@ -77,7 +83,7 @@ export default function SearchFilters({
           onPointerUp={() => commitMaxPrice(draftMaxPrice)}
           onTouchEnd={() => commitMaxPrice(draftMaxPrice)}
           onKeyUp={() => commitMaxPrice(draftMaxPrice)}
-          className="w-24 accent-[#0f51ec] cursor-pointer"
+          className="w-16 sm:w-24 accent-[#0f51ec] cursor-pointer"
           aria-label={fr ? 'Prix maximum' : 'Maximum price'}
         />
         <span className="font-semibold tabular-nums">
@@ -103,7 +109,7 @@ export default function SearchFilters({
           type="button"
           disabled={disabled}
           onClick={onReset}
-          className="px-4 py-2.5 rounded-full text-sm font-semibold text-[#0f51ec] hover:bg-[#0f51ec]/5 transition-colors cursor-pointer disabled:opacity-50"
+          className="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold text-[#0f51ec] hover:bg-[#0f51ec]/5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
         >
           {fr ? 'Réinitialiser' : 'Reset'}
         </button>
