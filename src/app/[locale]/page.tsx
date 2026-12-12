@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { getCottages } from '@/lib/cottages';
 import { getAllSettings } from '@/lib/cached-settings';
@@ -10,6 +10,7 @@ import ExploreSection from '@/components/cottagex/ExploreSection';
 import SearchSection from '@/components/cottagex/SearchSection';
 import InspirationSection from '@/components/cottagex/InspirationSection';
 import CTASection from '@/components/cottagex/CTASection';
+import SmartLink from '@/components/cottagex/SmartLink';
 import type { Chalet } from '@/components/cottagex/PropertyCard';
 import { seoFor } from '@/lib/seo-meta';
 import { formatCottageLocation } from '@/lib/cottage-location';
@@ -163,9 +164,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {destData.items.map((item: any, i: number) => {
               const link = item.link || `/${locale}/cottage-country/${item.name?.toLowerCase().replace(/\s+/g, '-')}`;
               return (
-                <a
+                <SmartLink
                   key={i}
                   href={link}
+                  locale={locale}
                   className="group relative h-40 sm:h-48 rounded-[2rem] overflow-hidden block"
                 >
                   <Image
@@ -181,7 +183,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     <h3 className="font-bold text-base sm:text-lg" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>{item.name}</h3>
                     <p className="text-xs text-white/70 mt-0.5">{item.properties}</p>
                   </div>
-                </a>
+                </SmartLink>
               );
             })}
           </div>
