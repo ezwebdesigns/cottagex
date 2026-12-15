@@ -4,6 +4,12 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Plus, Trash2, Eye, Languages, Loader2, Upload } from 'lucide-react';
 import TiptapEditor from '@/components/admin/TiptapEditor';
+import DestinationsPageEditor from '@/components/admin/DestinationsPageEditor';
+import {
+  DestinationsHubData,
+  getDefaultDestinationsHubData,
+  normalizeDestinationsHubData,
+} from '@/lib/destinations-hub';
 import {
   ADMIN_BTN_ICON_DANGER,
   ADMIN_BTN_PRIMARY,
@@ -51,6 +57,7 @@ export default function EditPagePage() {
     explore: { items: [] as { icon: string; title: string; description: string }[] },
     search: { title: '', description: '' },
   });
+  const [destinationsData, setDestinationsData] = useState<DestinationsHubData>(() => getDefaultDestinationsHubData('en'));
   const [faq, setFaq] = useState<FAQ[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -89,6 +96,9 @@ export default function EditPagePage() {
       setExploreTitle(p.exploreTitle || ''); setExploreSubtitle(p.exploreSubtitle || ''); setExploreDescription(p.exploreDescription || '');
       setExploreItems(Array.isArray(p.exploreItems) ? p.exploreItems : []);
       setLocationData(typeof p.locationData === 'object' && p.locationData !== null ? p.locationData : { hero: {}, intro: { highlights: [] }, featured: {}, explore: { items: [] }, search: {} });
+      if (p.template === 'destinations') {
+        setDestinationsData(normalizeDestinationsHubData(p.locationData, (p.locale === 'fr' ? 'fr' : 'en')));
+      }
       setFaq(Array.isArray(p.faq) ? p.faq : []);
       setPageLocale(p.locale || 'en');
       setTranslationOf(p.translationOf || null);
@@ -102,7 +112,26 @@ export default function EditPagePage() {
     await fetch(`/api/admin/pages/${params.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, slug, content, seoTitle, metaDescription, featuredImage, ctaTitle, ctaDescription, ctaButton, ctaLink, exploreTitle, exploreSubtitle, exploreDescription, exploreItems, locationData, faq, isPublished }),
+      body: JSON.stringify({
+        title,
+        slug,
+        template: template || 'standard',
+        content,
+        seoTitle,
+        metaDescription,
+        featuredImage,
+        ctaTitle,
+        ctaDescription,
+        ctaButton,
+        ctaLink,
+        exploreTitle,
+        exploreSubtitle,
+        exploreDescription,
+        exploreItems,
+        locationData: template === 'destinations' ? destinationsData : locationData,
+        faq,
+        isPublished,
+      }),
     });
     // Invalidate pages cache after save
     await fetch('/api/admin/cache/invalidate', {
@@ -183,12 +212,18 @@ export default function EditPagePage() {
                   </button>
                 </div>
               </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Content</label>
-                <TiptapEditor content={content} onChange={setContent} />
-              </div>
+              {template !== 'destinations' && (
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Content</label>
+                  <TiptapEditor content={content} onChange={setContent} />
+                </div>
+              )}
             </div>
           </AdminCard>
+
+          {template === 'destinations' && (
+            <DestinationsPageEditor value={destinationsData} onChange={setDestinationsData} />
+          )}
 
           <AdminCard title="FAQ" subtitle="Questions & answers displayed on the page">
             <div className="space-y-3">
@@ -434,6 +469,24 @@ export default function EditPagePage() {
           <AdminCard title="Publishing" subtitle="Visibility and save actions">
             <div className="space-y-4">
               <div>
+                <label className={ADMIN_LABEL_CLASS}>Template</label>
+                <select
+                  value={template || 'standard'}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setTemplate(next);
+                    if (next === 'destinations' && destinationsData.provinces.length === 0) {
+                      setDestinationsData(getDefaultDestinationsHubData(pageLocale));
+                    }
+                  }}
+                  className={ADMIN_SELECT_CLASS}
+                >
+                  <option value="standard">Standard Page</option>
+                  <option value="destinations">Cottage Destinations Hub</option>
+                  {template === 'location' && <option value="location">Province Destination</option>}
+                </select>
+              </div>
+              <div>
                 <label className={ADMIN_LABEL_CLASS}>Status</label>
                 <div className="grid grid-cols-2 gap-1 rounded-full bg-[#f3f2ff] p-1 border border-slate-200/70">
                   <button
@@ -510,26 +563,28 @@ export default function EditPagePage() {
             </div>
           </AdminCard>
 
-          <AdminCard title="CTA" subtitle="Call-to-action section">
-            <div className="space-y-3">
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Title</label>
-                <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+          {template !== 'destinations' && (
+            <AdminCard title="CTA" subtitle="Call-to-action section">
+              <div className="space-y-3">
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Title</label>
+                  <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Description</label>
+                  <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} rows={2} className={ADMIN_TEXTAREA_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Button Text</label>
+                  <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Link</label>
+                  <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
               </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Description</label>
-                <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} rows={2} className={ADMIN_TEXTAREA_CLASS} />
-              </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Button Text</label>
-                <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className={ADMIN_INPUT_CLASS} />
-              </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Link</label>
-                <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className={ADMIN_INPUT_CLASS} />
-              </div>
-            </div>
-          </AdminCard>
+            </AdminCard>
+          )}
         </div>
       </div>
     </form>

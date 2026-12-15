@@ -5,6 +5,7 @@ import { getAllSettings } from '@/lib/cached-settings';
 import { getRecentArticles } from '@/lib/cached-settings';
 import Hero from '@/components/cottagex/Hero';
 import CategoryBar from '@/components/cottagex/CategoryBar';
+import IntroSection from '@/components/cottagex/IntroSection';
 import PropertyGrid from '@/components/cottagex/PropertyGrid';
 import ExploreSection from '@/components/cottagex/ExploreSection';
 import SearchSection from '@/components/cottagex/SearchSection';
@@ -86,7 +87,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   let recentArticles: any[] = [];
   try {
     // Cached (articles:recent) — replaces the previous uncached select.
-    recentArticles = await getRecentArticles(locale, 3);
+    recentArticles = await getRecentArticles(locale, 8);
   } catch {
     recentArticles = [];
   }
@@ -100,6 +101,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const search = tObj(settings.homepage_search, locale);
   const cta = tObj(settings.homepage_cta, locale);
   const ctaBar = tObj(settings.homepage_cta_bar, locale);
+  const vrboCtaBar = tObj(settings.homepage_cta_bar_vrbo, locale);
+  const intro = tObj(settings.homepage_intro, locale);
 
   const displayChalets: Chalet[] = cottages.map((c: any) => ({
     id: String(c.id),
@@ -143,16 +146,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <CategoryBar
         ctaTitle={ctaBar?.title}
         ctaDescription={ctaBar?.description}
-        ctaButtonText={ctaBar?.buttonText}
-        ctaButtonLink={ctaBar?.buttonLink}
+        centered
+        hideButton
       />
 
-      <PropertyGrid
-        title={featured?.title}
-        subtitle={featured?.subtitle}
-        chalets={displayChalets}
-        onViewAll="View all chalets"
-      />
+      <IntroSection locale={locale} data={intro} />
 
       <section className="py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
         {destData?.title && <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#191e3b] mb-1" style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}>
@@ -189,6 +187,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         )}
       </section>
+
+      <CategoryBar
+        ctaTitle={vrboCtaBar?.title ?? ctaBar?.title}
+        ctaDescription={vrboCtaBar?.description ?? ctaBar?.description}
+        ctaButtonText={vrboCtaBar?.buttonText ?? ctaBar?.buttonText}
+        ctaButtonLink={vrboCtaBar?.buttonLink ?? ctaBar?.buttonLink}
+      />
+
+      <PropertyGrid
+        title={featured?.title}
+        subtitle={featured?.subtitle}
+        chalets={displayChalets}
+        onViewAll="View all chalets"
+      />
 
       <ExploreSection
         title={explore?.title}

@@ -35,6 +35,17 @@ type HomepageInspiration = { title: string; description: string };
 type HomepageFeaturedChalets = { title: string; subtitle: string };
 type HomepageCTA = { title: string; description: string; buttonText: string; buttonLink: string; image: string; imageAlt: string };
 type HomepageCTABar = { title: string; description: string; buttonText: string; buttonLink: string };
+type HomepageIntro = {
+  title: string;
+  subtitle: string;
+  content: string;
+  ctaText: string;
+  ctaLink: string;
+  trustTitle: string;
+  trustSubtitle: string;
+  image: string;
+  imageAlt: string;
+};
 type CategoryItem = { id: string; labelEn: string; labelFr: string; icon: string; link: string };
 type CategoryBarConfig = { items: CategoryItem[] };
 
@@ -67,6 +78,8 @@ export default function AdminSettingsPage() {
   const [featured, setFeatured] = useState<HomepageFeaturedChalets | null>(null);
   const [cta, setCta] = useState<HomepageCTA | null>(null);
   const [ctaBar, setCtaBar] = useState<HomepageCTABar | null>(null);
+  const [intro, setIntro] = useState<HomepageIntro | null>(null);
+  const [vrboCtaBar, setVrboCtaBar] = useState<HomepageCTABar | null>(null);
   const [categories, setCategories] = useState<CategoryBarConfig | null>(null);
   const [sideMenu, setSideMenu] = useState<any>(null);
   const [ads, setAds] = useState<any>(null);
@@ -93,6 +106,27 @@ export default function AdminSettingsPage() {
         setFeatured(d.homepage_featured ?? null);
         setCta(d.homepage_cta ?? null);
         setCtaBar(d.homepage_cta_bar ?? null);
+        const rawIntro = d.homepage_intro;
+        setIntro({
+          title: rawIntro?.title ?? (locale === 'fr' ? 'Explorez le Canada, un chalet à la fois' : 'Explore Canada, One Cottage at a Time'),
+          subtitle: rawIntro?.subtitle ?? (locale === 'fr' ? 'Découvrez les plus belles destinations du Canada et trouvez le chalet idéal pour votre prochaine escapade.' : 'Discover Canada’s most beautiful destinations and find the perfect cottage for your next getaway.'),
+          content: rawIntro?.content ?? (Array.isArray(rawIntro?.paragraphs) ? rawIntro.paragraphs.join('\n\n') : ''),
+          ctaText: rawIntro?.ctaText ?? (locale === 'fr' ? 'Trouver votre prochain chalet' : 'Find your next getaway cottage'),
+          ctaLink: rawIntro?.ctaLink ?? `/${locale}/search`,
+          trustTitle: rawIntro?.trustTitle ?? (locale === 'fr' ? '240+ chalets vérifiés' : '240+ Verified Cottages'),
+          trustSubtitle: rawIntro?.trustSubtitle ?? (locale === 'fr' ? 'Dans 9 provinces canadiennes' : 'Across 9 Canadian provinces'),
+          image: rawIntro?.image ?? '/images/canada-map-intro.jpg',
+          imageAlt: rawIntro?.imageAlt ?? (locale === 'fr' ? 'Carte des régions de chalets au Canada' : 'Map of Canada cottage regions'),
+        });
+        setVrboCtaBar(
+          d.homepage_cta_bar_vrbo ??
+          d.homepage_cta_bar ?? {
+            title: 'Save on longer stays: Book 7+ nights & get an average 10% off!',
+            description: 'Find deals on thousands of vacation rentals in Canada.',
+            buttonText: 'Explore Cottages',
+            buttonLink: 'https://www.vrbo.com/partnernetwork/p/lv/3PlVO89/',
+          }
+        );
         setCategories(d.homepage_categories ?? null);
         setSideMenu(d.side_menu ?? null);
         setAds(d.ads ?? null);
@@ -274,28 +308,41 @@ export default function AdminSettingsPage() {
           )}
 
           {ctaBar && (
-            <AdminAccordion title="3 — CTA Bar" id="cta-bar" isOpen={openHomeSection === 'cta-bar'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta-bar' ? '' : 'cta-bar')}>
+            <AdminAccordion
+              title="3 — CTA Bar (Centered — No Button)"
+              id="cta-bar"
+              subtitle="Centered announcement banner below the Hero section (no button displayed on the public homepage)."
+              isOpen={openHomeSection === 'cta-bar'}
+              onToggle={() => setOpenHomeSection(openHomeSection === 'cta-bar' ? '' : 'cta-bar')}
+            >
               <Field label="Title" value={ctaBar.title} onChange={(v) => setCtaBar({ ...ctaBar, title: v })} />
               <Field label="Description" value={ctaBar.description} onChange={(v) => setCtaBar({ ...ctaBar, description: v })} textarea />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Button Text" value={ctaBar.buttonText} onChange={(v) => setCtaBar({ ...ctaBar, buttonText: v })} />
-                <Field label="Button Link" value={ctaBar.buttonLink} onChange={(v) => setCtaBar({ ...ctaBar, buttonLink: v })} />
-              </div>
               <SaveButton onClick={() => saveSection('homepage_cta_bar', ctaBar)} saving={saving} />
             </AdminAccordion>
           )}
 
-          {featured && (
+          {intro && (
             <AdminAccordion
-              title="4 — Featured Chalets"
-              id="featured"
-              subtitle="Chalets data comes from the database — only the title and subtitle are editable here."
-              isOpen={openHomeSection === 'featured'}
-              onToggle={() => setOpenHomeSection(openHomeSection === 'featured' ? '' : 'featured')}
+              title="4 — Intro Section"
+              id="intro"
+              subtitle="Editorial 2-column introduction with separate paragraphs (leave a blank line between paragraphs)."
+              isOpen={openHomeSection === 'intro'}
+              onToggle={() => setOpenHomeSection(openHomeSection === 'intro' ? '' : 'intro')}
             >
-              <Field label="Title" value={featured.title} onChange={(v) => setFeatured({ ...featured, title: v })} />
-              <Field label="Subtitle" value={featured.subtitle} onChange={(v) => setFeatured({ ...featured, subtitle: v })} textarea />
-              <SaveButton onClick={() => saveSection('homepage_featured', featured)} saving={saving} />
+              <Field label="Title" value={intro.title} onChange={(v) => setIntro({ ...intro, title: v })} />
+              <Field label="Subtitle" value={intro.subtitle} onChange={(v) => setIntro({ ...intro, subtitle: v })} />
+              <Field label="Content (paragraphs separated by a blank line)" value={intro.content} onChange={(v) => setIntro({ ...intro, content: v })} textarea />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="CTA Button Text" value={intro.ctaText} onChange={(v) => setIntro({ ...intro, ctaText: v })} />
+                <Field label="CTA Button Link" value={intro.ctaLink} onChange={(v) => setIntro({ ...intro, ctaLink: v })} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Trust Badge Title" value={intro.trustTitle} onChange={(v) => setIntro({ ...intro, trustTitle: v })} />
+                <Field label="Trust Badge Subtitle" value={intro.trustSubtitle} onChange={(v) => setIntro({ ...intro, trustSubtitle: v })} />
+              </div>
+              <ImageUploader label="Image" value={intro.image} onChange={(v) => setIntro({ ...intro, image: v })} />
+              <Field label="Image Alt Text (SEO)" value={intro.imageAlt} onChange={(v) => setIntro({ ...intro, imageAlt: v })} maxLength={255} />
+              <SaveButton onClick={() => saveSection('homepage_intro', intro)} saving={saving} />
             </AdminAccordion>
           )}
 
@@ -388,8 +435,40 @@ export default function AdminSettingsPage() {
             </AdminAccordion>
           )}
 
+          {vrboCtaBar && (
+            <AdminAccordion
+              title="6 — VRBO CTA Bar"
+              id="vrbo-cta-bar"
+              subtitle="Promotional banner displayed between Destinations and Featured Chalets."
+              isOpen={openHomeSection === 'vrbo-cta-bar'}
+              onToggle={() => setOpenHomeSection(openHomeSection === 'vrbo-cta-bar' ? '' : 'vrbo-cta-bar')}
+            >
+              <Field label="Title" value={vrboCtaBar.title} onChange={(v) => setVrboCtaBar({ ...vrboCtaBar, title: v })} />
+              <Field label="Description" value={vrboCtaBar.description} onChange={(v) => setVrboCtaBar({ ...vrboCtaBar, description: v })} textarea />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Button Text" value={vrboCtaBar.buttonText} onChange={(v) => setVrboCtaBar({ ...vrboCtaBar, buttonText: v })} />
+                <Field label="Button Link" value={vrboCtaBar.buttonLink} onChange={(v) => setVrboCtaBar({ ...vrboCtaBar, buttonLink: v })} />
+              </div>
+              <SaveButton onClick={() => saveSection('homepage_cta_bar_vrbo', vrboCtaBar)} saving={saving} />
+            </AdminAccordion>
+          )}
+
+          {featured && (
+            <AdminAccordion
+              title="7 — Featured Chalets"
+              id="featured"
+              subtitle="Chalets data comes from the database — only the title and subtitle are editable here."
+              isOpen={openHomeSection === 'featured'}
+              onToggle={() => setOpenHomeSection(openHomeSection === 'featured' ? '' : 'featured')}
+            >
+              <Field label="Title" value={featured.title} onChange={(v) => setFeatured({ ...featured, title: v })} />
+              <Field label="Subtitle" value={featured.subtitle} onChange={(v) => setFeatured({ ...featured, subtitle: v })} textarea />
+              <SaveButton onClick={() => saveSection('homepage_featured', featured)} saving={saving} />
+            </AdminAccordion>
+          )}
+
           {explore && (
-            <AdminAccordion title="6 — Explore Section" id="explore" isOpen={openHomeSection === 'explore'} onToggle={() => setOpenHomeSection(openHomeSection === 'explore' ? '' : 'explore')}>
+            <AdminAccordion title="8 — Explore Section" id="explore" isOpen={openHomeSection === 'explore'} onToggle={() => setOpenHomeSection(openHomeSection === 'explore' ? '' : 'explore')}>
               <Field label="Title" value={explore.title} onChange={(v) => setExplore({ ...explore, title: v })} />
               <Field label="Description" value={explore.description} onChange={(v) => setExplore({ ...explore, description: v })} textarea />
               <Field label="Subtitle" value={explore.subtitle} onChange={(v) => setExplore({ ...explore, subtitle: v })} textarea />
@@ -457,7 +536,7 @@ export default function AdminSettingsPage() {
           )}
 
           {inspiration && (
-            <AdminAccordion title="7 — Inspiration Section" id="inspiration" isOpen={openHomeSection === 'inspiration'} onToggle={() => setOpenHomeSection(openHomeSection === 'inspiration' ? '' : 'inspiration')}>
+            <AdminAccordion title="9 — Inspiration Section" id="inspiration" isOpen={openHomeSection === 'inspiration'} onToggle={() => setOpenHomeSection(openHomeSection === 'inspiration' ? '' : 'inspiration')}>
               <Field label="Title" value={inspiration.title} onChange={(v) => setInspiration({ ...inspiration, title: v })} />
               <Field label="Description" value={inspiration.description} onChange={(v) => setInspiration({ ...inspiration, description: v })} textarea />
               <SaveButton onClick={() => saveSection('homepage_inspiration', inspiration)} saving={saving} />
@@ -465,7 +544,7 @@ export default function AdminSettingsPage() {
           )}
 
           {search && (
-            <AdminAccordion title="8 — Search Section" id="search" isOpen={openHomeSection === 'search'} onToggle={() => setOpenHomeSection(openHomeSection === 'search' ? '' : 'search')}>
+            <AdminAccordion title="10 — Search Section" id="search" isOpen={openHomeSection === 'search'} onToggle={() => setOpenHomeSection(openHomeSection === 'search' ? '' : 'search')}>
               <Field label="Title" value={search.title} onChange={(v) => setSearch({ ...search, title: v })} />
               <Field label="Description" value={search.description} onChange={(v) => setSearch({ ...search, description: v })} textarea />
               <div>
@@ -562,7 +641,7 @@ export default function AdminSettingsPage() {
           )}
 
           {cta && (
-            <AdminAccordion title="9 — CTA Section" id="cta" isOpen={openHomeSection === 'cta'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta' ? '' : 'cta')}>
+            <AdminAccordion title="11 — CTA Section" id="cta" isOpen={openHomeSection === 'cta'} onToggle={() => setOpenHomeSection(openHomeSection === 'cta' ? '' : 'cta')}>
               <Field label="Title" value={cta.title} onChange={(v) => setCta({ ...cta, title: v })} />
               <Field label="Description" value={cta.description} onChange={(v) => setCta({ ...cta, description: v })} textarea />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from '@/lib/db';
 import { pages } from '@/db/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, and, inArray, sql } from 'drizzle-orm';
 import { getCached } from '@/lib/cache';
 import { auth } from '@/lib/auth';
 import StandardTemplate from '@/templates/StandardTemplate';
+import DestinationsTemplate from '@/templates/DestinationsTemplate';
 
 export const revalidate = 3600;
 
@@ -21,16 +22,54 @@ async function canPreview(searchParams?: { [key: string]: string | string[] | un
   }
 }
 
+const PROVINCE_KEY_BY_NAME: Record<string, string> = {
+  ontario: 'ontario',
+  quebec: 'quebec',
+  québec: 'quebec',
+  'british columbia': 'british-columbia',
+  alberta: 'alberta',
+  'new brunswick': 'new-brunswick',
+  'nova scotia': 'nova-scotia',
+  pei: 'pei',
+  'prince edward island': 'pei',
+  manitoba: 'manitoba',
+  saskatchewan: 'saskatchewan',
+};
+
+async function fetchProvinceCounts(): Promise<Record<string, number>> {
+  return getCached<Record<string, number>>('provinces:active-counts:v1', async () => {
+    try {
+      const res = await db.execute(
+        sql`SELECT province, COUNT(*)::int AS total FROM affiliatecottages WHERE available = true AND (is_hidden IS NULL OR is_hidden = false) GROUP BY province`,
+      );
+      const rows: any[] = Array.isArray(res) ? res : ((res as any)?.rows ?? []);
+      const counts: Record<string, number> = {};
+      for (const row of rows) {
+        const key = PROVINCE_KEY_BY_NAME[String(row?.province || '').trim().toLowerCase()];
+        if (key) counts[key] = (counts[key] || 0) + Number(row?.total || 0);
+      }
+      return counts;
+    } catch {
+      return {};
+    }
+  }, 3600);
+}
+
 async function fetchPage(slug: string, locale: string, preview = false) {
   try {
     // Métadonnées seulement (sans le contenu, jusqu'à 4 Mo) : le cache
     // Redis stocke ce qui est petit ; le corps est lu en base à la volée.
-    const metaRows = await getCached<any[]>(`pages:meta:v3:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
+    const metaRows = await getCached<any[]>(`pages:meta:v4:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
       db.select({
         slug: pages.slug,
         title: pages.title,
         seoTitle: pages.seoTitle,
         metaDescription: pages.metaDescription,
+        featuredImage: pages.featuredImage,
+        ctaTitle: pages.ctaTitle,
+        ctaDescription: pages.ctaDescription,
+        ctaButton: pages.ctaButton,
+        ctaLink: pages.ctaLink,
         faq: pages.faq,
         type: pages.template,
         locale: pages.locale,
@@ -50,13 +89,20 @@ async function fetchPage(slug: string, locale: string, preview = false) {
     if (!page || (!preview && !page.isPublished)) return null;
 
     const actualLocale = page.locale || 'en';
-    const content = await getPageContent(slug, [actualLocale, 'en'], preview);
+    const bodyRow = await getPageBody(slug, [actualLocale, 'en'], preview);
 
     return {
       title: page.title,
       seoTitle: page.seoTitle || undefined,
-      content: content || "",
+      content: bodyRow?.content || "",
+      locationData: bodyRow?.locationData ?? undefined,
+      template: page.type || 'standard',
       type: (page.type === 'about' || page.type === 'terms' || page.type === 'default') ? page.type : 'default',
+      featuredImage: page.featuredImage || undefined,
+      ctaTitle: page.ctaTitle || undefined,
+      ctaDescription: page.ctaDescription || undefined,
+      ctaButton: page.ctaButton || undefined,
+      ctaLink: page.ctaLink || undefined,
       actualLocale,
       hasEn,
       hasFr,
@@ -73,9 +119,14 @@ async function fetchPage(slug: string, locale: string, preview = false) {
 }
 
 // Contenu lu en base directement (pas de cache Redis : pas de blobs volumineux).
-async function getPageContent(slug: string, locales: string[], preview = false) {
+async function getPageBody(slug: string, locales: string[], preview = false) {
   try {
-    const rows = await db.select({ locale: pages.locale, content: pages.content, isPublished: pages.isPublished }).from(pages).where(
+    const rows = await db.select({
+      locale: pages.locale,
+      content: pages.content,
+      locationData: pages.locationData,
+      isPublished: pages.isPublished,
+    }).from(pages).where(
       and(
         eq(pages.slug, slug),
         ...(preview ? [] : [eq(pages.isPublished, true)]),
@@ -85,7 +136,7 @@ async function getPageContent(slug: string, locales: string[], preview = false) 
     const row = rows.find((r: any) => r.locale === locales[0]) || rows.find((r: any) => r.locale === 'en') || rows[0];
     if (!row) return null;
     if (!preview && !row.isPublished) return null;
-    return row.content;
+    return { content: row.content, locationData: row.locationData };
   } catch (e) {
     console.error("Failed to fetch page content:", e);
     return null;
@@ -148,6 +199,18 @@ export default async function DynamicPage({
   const pageData = await fetchPage(slug, locale, preview);
 
   if (!pageData) notFound();
+
+  if (pageData.template === 'destinations') {
+    const provinceCounts = await fetchProvinceCounts();
+    return (
+      <DestinationsTemplate
+        locale={locale}
+        slug={slug}
+        pageData={pageData}
+        provinceCounts={provinceCounts}
+      />
+    );
+  }
 
   return <StandardTemplate pageData={pageData} />;
 }

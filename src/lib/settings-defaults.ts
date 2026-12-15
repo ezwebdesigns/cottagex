@@ -287,6 +287,24 @@ export const defaultSettings: Record<string, any> = {
     buttonText: "Explore Cottages",
     buttonLink: "/{locale}/cottage-country/ontario",
   },
+  homepage_intro: {
+    title: "Explore Canada, One Cottage at a Time",
+    subtitle: "Discover Canada\u2019s most beautiful destinations and find the perfect cottage for your next getaway.",
+    content:
+      "Canada is full of exceptional getaways, whether you\u2019re dreaming of a lakeside cottage, a stay surrounded by nature, or a trip to the mountains. From the Muskoka region in Ontario to the landscapes of Mont-Tremblant in Quebec, through the Canadian Rockies and the shores of British Columbia, each region offers a unique experience.\n\nCanada Cottage Rentals helps you discover the best destinations and cottages for rent in Canada. With practical guides, tips, and cottage selections, explore what makes each region special, compare destinations by season, and read traveler reviews to help you make the best choice. We also provide direct links to listings on VRBO and Expedia to simplify your search and allow you to book through these platforms without any additional fees associated with our service. Our goal is simple: to help you find the right destination and the cottage that fits your travel style.",
+    ctaText: "Find your next getaway cottage",
+    ctaLink: "/{locale}/search",
+    trustTitle: "240+ Verified Cottages",
+    trustSubtitle: "Across Canada",
+    image: "/images/canada-map-intro.jpg",
+    imageAlt: "Map of Canada cottage rental destinations",
+  },
+  homepage_cta_bar_vrbo: {
+    title: "Save on longer stays: Book 7+ nights & get an average 10% off!",
+    description: "Find deals on thousands of vacation rentals in Canada.",
+    buttonText: "Explore Cottages",
+    buttonLink: "https://www.vrbo.com/partnernetwork/p/lv/3PlVO89/",
+  },
   ads: {
     sidebarScript: "",
   },

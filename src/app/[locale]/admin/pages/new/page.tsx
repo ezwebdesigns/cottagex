@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import TiptapEditor from '@/components/admin/TiptapEditor';
+import DestinationsPageEditor from '@/components/admin/DestinationsPageEditor';
+import { DestinationsHubData, getDefaultDestinationsHubData } from '@/lib/destinations-hub';
 import {
   ADMIN_BTN_ICON_DANGER,
   ADMIN_BTN_PRIMARY,
   ADMIN_BTN_SECONDARY,
   ADMIN_INPUT_CLASS,
   ADMIN_LABEL_CLASS,
+  ADMIN_SELECT_CLASS,
   ADMIN_SUBCARD_CLASS,
   ADMIN_TEXTAREA_CLASS,
   AdminCard,
@@ -25,7 +28,9 @@ export default function NewPagePage() {
   const locale = useParams()?.locale as string;
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [template, setTemplate] = useState<'standard' | 'destinations'>('standard');
   const [content, setContent] = useState('');
+  const [destinationsData, setDestinationsData] = useState<DestinationsHubData>(() => getDefaultDestinationsHubData('en'));
   const [seoTitle, setSeoTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
@@ -45,7 +50,22 @@ export default function NewPagePage() {
       const res = await fetch('/api/admin/pages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, slug, content, template: 'standard', seoTitle, metaDescription, featuredImage, ctaTitle, ctaDescription, ctaButton, ctaLink, faq, isPublished }),
+        body: JSON.stringify({
+          title,
+          slug,
+          content,
+          template,
+          locationData: template === 'destinations' ? destinationsData : {},
+          seoTitle,
+          metaDescription,
+          featuredImage,
+          ctaTitle,
+          ctaDescription,
+          ctaButton,
+          ctaLink,
+          faq,
+          isPublished,
+        }),
       });
       if (res.ok) router.push(`/${locale}/admin/pages`);
     } finally {
@@ -101,12 +121,18 @@ export default function NewPagePage() {
                   </button>
                 </div>
               </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Content</label>
-                <TiptapEditor content={content} onChange={setContent} />
-              </div>
+              {template !== 'destinations' && (
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Content</label>
+                  <TiptapEditor content={content} onChange={setContent} />
+                </div>
+              )}
             </div>
           </AdminCard>
+
+          {template === 'destinations' && (
+            <DestinationsPageEditor value={destinationsData} onChange={setDestinationsData} />
+          )}
 
           <AdminCard title="FAQ" subtitle="Questions & answers displayed on the page">
             <div className="space-y-3">
@@ -144,6 +170,17 @@ export default function NewPagePage() {
         <div className="space-y-4 xl:sticky xl:top-4">
           <AdminCard title="Publishing" subtitle="Visibility and save actions">
             <div className="space-y-4">
+              <div>
+                <label className={ADMIN_LABEL_CLASS}>Template</label>
+                <select
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value as 'standard' | 'destinations')}
+                  className={ADMIN_SELECT_CLASS}
+                >
+                  <option value="standard">Standard Page</option>
+                  <option value="destinations">Cottage Destinations Hub</option>
+                </select>
+              </div>
               <div>
                 <label className={ADMIN_LABEL_CLASS}>Status</label>
                 <div className="grid grid-cols-2 gap-1 rounded-full bg-[#f3f2ff] p-1 border border-slate-200/70">
@@ -221,26 +258,28 @@ export default function NewPagePage() {
             </div>
           </AdminCard>
 
-          <AdminCard title="CTA" subtitle="Call-to-action section">
-            <div className="space-y-3">
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Title</label>
-                <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+          {template !== 'destinations' && (
+            <AdminCard title="CTA" subtitle="Call-to-action section">
+              <div className="space-y-3">
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Title</label>
+                  <input value={ctaTitle} onChange={e => setCtaTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Description</label>
+                  <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} rows={2} className={ADMIN_TEXTAREA_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Button Text</label>
+                  <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
+                <div>
+                  <label className={ADMIN_LABEL_CLASS}>Link</label>
+                  <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className={ADMIN_INPUT_CLASS} />
+                </div>
               </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Description</label>
-                <textarea value={ctaDescription} onChange={e => setCtaDescription(e.target.value)} rows={2} className={ADMIN_TEXTAREA_CLASS} />
-              </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Button Text</label>
-                <input value={ctaButton} onChange={e => setCtaButton(e.target.value)} className={ADMIN_INPUT_CLASS} />
-              </div>
-              <div>
-                <label className={ADMIN_LABEL_CLASS}>Link</label>
-                <input value={ctaLink} onChange={e => setCtaLink(e.target.value)} className={ADMIN_INPUT_CLASS} />
-              </div>
-            </div>
-          </AdminCard>
+            </AdminCard>
+          )}
         </div>
       </div>
     </form>
