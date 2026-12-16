@@ -27,148 +27,204 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
   const {
     name,
     thumbnail,
+    image_alt,
     price_cad,
     rating,
     reviews,
     sleeps,
     bedrooms,
     amenities = [],
+    description,
+    description_fr,
     affiliate_url,
     google_link,
+    source,
   } = cottage;
 
   const bookingUrl = affiliate_url || google_link || '#';
   const rawAmenities = Array.isArray(amenities) ? amenities.filter((a) => typeof a === 'string' && a.trim()) : [];
 
-  const matchedPrimary = PRIMARY_AMENITIES.find((p) => rawAmenities.some((a) => p.pattern.test(a)));
-  const primaryBadge = matchedPrimary
-    ? (isFr ? matchedPrimary.fr : matchedPrimary.en)
-    : rawAmenities[0]
-      ? capitalizeLabel(rawAmenities[0])
-      : null;
+  const orderedPills = [];
+  const seen = new Set();
 
-  const secondaryAmenities = [];
-  const seenSecondary = new Set();
-  for (const item of rawAmenities) {
-    if (PRIMARY_AMENITIES.some((p) => p.pattern.test(item))) continue;
-    const formatted = capitalizeLabel(item);
-    const key = formatted.toLowerCase();
-    if (!matchedPrimary && primaryBadge && key === primaryBadge.toLowerCase()) continue;
-    if (seenSecondary.has(key)) continue;
-    seenSecondary.add(key);
-    secondaryAmenities.push(formatted);
-    if (secondaryAmenities.length >= 6) break;
+  for (const primary of PRIMARY_AMENITIES) {
+    if (rawAmenities.some((a) => primary.pattern.test(a))) {
+      const label = isFr ? primary.fr : primary.en;
+      const key = label.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        orderedPills.push(label);
+      }
+    }
+    if (orderedPills.length >= 5) break;
+  }
+
+  if (orderedPills.length < 5) {
+    for (const item of rawAmenities) {
+      if (PRIMARY_AMENITIES.some((p) => p.pattern.test(item))) continue;
+      const label = capitalizeLabel(item);
+      const key = label.toLowerCase();
+      if (!label || seen.has(key)) continue;
+      seen.add(key);
+      orderedPills.push(label);
+      if (orderedPills.length >= 5) break;
+    }
   }
 
   const locationText = formatCottageLocation(cottage.city, cottage.province, cottage.slug || '');
+  const numericRating = rating ? parseFloat(rating) : 0;
+  const parsedPrice = price_cad ? parseInt(price_cad, 10) : 0;
+
+  const localizedDesc = String((isFr ? (description_fr || description) : description) || '').trim();
+  const descParagraphs = localizedDesc
+    ? localizedDesc.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+    : [];
+
+  const fallbackDesc = isFr
+    ? `Séjournez dans ce chalet situé à ${locationText}${bedrooms > 0 ? `, doté de ${bedrooms} ${bedrooms > 1 ? 'chambres' : 'chambre'}` : ''}${sleeps > 0 ? ` pouvant accueillir jusqu'à ${sleeps} voyageurs` : ''}.`
+    : `Stay at this cottage in ${locationText}${bedrooms > 0 ? ` featuring ${bedrooms} ${bedrooms > 1 ? 'bedrooms' : 'bedroom'}` : ''}${sleeps > 0 ? ` and space for up to ${sleeps} guests` : ''}.`;
+
+  const partnerTarget = `${bookingUrl} ${source || ''}`;
+  const isVrbo = /vrbo/i.test(partnerTarget);
+  const isExpedia = /expedia/i.test(partnerTarget);
 
   return (
-    <div className="bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-md hover:shadow-xl transition-all duration-300 grid grid-cols-1 lg:grid-cols-[2fr_3fr]">
-      <div className="relative h-52 sm:h-60 lg:h-auto lg:min-h-[210px] overflow-hidden bg-slate-100">
-        {thumbnail ? (
-          <img
-            src={thumbnail}
-            alt={name}
-            loading={priority ? 'eager' : 'lazy'}
-            className="w-full h-full object-cover lg:absolute lg:inset-0"
-          />
-        ) : (
-          <div className="w-full h-full lg:absolute lg:inset-0 bg-slate-200 flex items-center justify-center text-2xl">
-            🏡
-          </div>
+    <article className="py-8 first:pt-0 last:pb-0">
+      {/* Header: Title, Location/Capacity & Price/Rating */}
+      <h3
+        className="text-xl sm:text-2xl font-bold text-[#0f51ec] tracking-tight leading-snug mb-1.5"
+        style={{ fontFamily: 'var(--font-radio-canada), sans-serif' }}
+      >
+        {name}
+      </h3>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-sky-600">
+        <span className="inline-flex items-center gap-1 capitalize">
+          <MapPin size={13} className="text-[#0f51ec] shrink-0" />
+          <span>{locationText}</span>
+        </span>
+        {bedrooms > 0 && (
+          <span className="inline-flex items-center gap-1 text-slate-500">
+            <BedDouble size={13} className="text-slate-400 shrink-0" />
+            {bedrooms} {isFr ? (bedrooms > 1 ? 'chambres' : 'chambre') : (bedrooms > 1 ? 'beds' : 'bed')}
+          </span>
         )}
-        <div className="absolute top-3 left-3 w-8 h-8 bg-[#0B1B40] text-white rounded-full flex items-center justify-center font-bold text-sm shadow-lg">
-          #{rank}
-        </div>
+        {sleeps > 0 && (
+          <span className="inline-flex items-center gap-1 text-slate-500">
+            <Users size={13} className="text-slate-400 shrink-0" />
+            {sleeps} {isFr ? 'voyageurs' : 'guests'}
+          </span>
+        )}
       </div>
 
-      <div className="p-5 flex flex-col justify-between min-w-0">
-        <div>
-          <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
-            {primaryBadge && (
-              <span className="bg-blue-50 text-[#0f51ec] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                {primaryBadge}
+      <div className="flex flex-wrap items-center gap-3 mt-2 mb-5">
+        <div className="flex items-baseline gap-1">
+          {parsedPrice > 0 ? (
+            <>
+              <span className="text-[#003cba] font-bold text-base">
+                {isFr ? `À partir de ${parsedPrice} $` : `From $${parsedPrice}`}
               </span>
+              <span className="text-slate-500 text-xs font-medium">
+                {isFr ? '/ nuit' : '/ night'}
+              </span>
+            </>
+          ) : (
+            <span className="text-slate-500 text-xs font-medium">
+              {isFr ? 'Consulter les tarifs' : 'Check availability & rates'}
+            </span>
+          )}
+        </div>
+
+        {numericRating > 0 && (
+          <div className="flex items-center gap-1.5">
+            <StarRating rating={numericRating} size={14} />
+            <span className="text-xs font-bold text-[#191e3b]">{numericRating.toFixed(1)}</span>
+            {reviews > 0 && (
+              <span className="text-xs text-slate-400">({reviews})</span>
             )}
-            {rating && (
-              <div className="flex items-center gap-1 ml-auto">
-                <StarRating rating={parseFloat(rating)} size={12} />
-                <span className="text-xs font-bold text-[#0B1B40]">{parseFloat(rating).toFixed(1)}</span>
-                {reviews > 0 && (
-                  <span className="text-[11px] text-slate-400">({reviews})</span>
-                )}
+          </div>
+        )}
+      </div>
+
+      {/* 2-Column Editorial Split: Image + Pills | Description + Branded CTA */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch">
+        <div className="sm:col-span-6 space-y-3">
+          <div className="relative rounded-2xl overflow-hidden h-56 sm:h-52 bg-slate-100 border border-slate-200/70">
+            {thumbnail ? (
+              <img
+                src={thumbnail}
+                alt={image_alt || name}
+                loading={priority ? 'eager' : 'lazy'}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-slate-100 flex items-center justify-center text-2xl">
+                🏡
               </div>
             )}
-          </div>
-
-          <h3 className="text-lg font-bold text-[#0B1B40] mb-1.5 leading-tight">
-            {name}
-          </h3>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">
-            <span className="inline-flex items-center gap-1">
-              <MapPin size={12} className="text-[#0f51ec] shrink-0" />
-              <span className="capitalize">{locationText}</span>
+            <span className="absolute top-3 left-3 px-2.5 py-0.5 bg-[#191e3b]/90 text-white rounded-full text-xs font-bold shadow-sm">
+              #{rank}
             </span>
-            {bedrooms > 0 && (
-              <span className="inline-flex items-center gap-1 font-medium normal-case text-slate-500">
-                <BedDouble size={13} className="text-slate-400 shrink-0" />
-                {bedrooms} {isFr ? (bedrooms > 1 ? 'chambres' : 'chambre') : (bedrooms > 1 ? 'beds' : 'bed')}
-              </span>
-            )}
-            {sleeps > 0 && (
-              <span className="inline-flex items-center gap-1 font-medium normal-case text-slate-500">
-                <Users size={13} className="text-slate-400 shrink-0" />
-                {sleeps} {isFr ? 'pers.' : 'guests'}
-              </span>
-            )}
           </div>
 
-          {secondaryAmenities.length > 0 && (
-            <div
-              className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 mb-3"
-              style={{ scrollbarWidth: 'none' }}
-            >
-              {secondaryAmenities.map((item) => (
+          {orderedPills.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {orderedPills.map((pill) => (
                 <span
-                  key={item}
-                  className="bg-slate-100 text-slate-600 text-[10px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0"
+                  key={pill}
+                  className="px-3 py-1 rounded-full bg-[#f3f7ff] border border-blue-100 text-[#0f51ec] text-xs font-medium"
                 >
-                  {item}
+                  {pill}
                 </span>
               ))}
             </div>
           )}
         </div>
 
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">
-              {isFr ? 'TARIF ESTIMÉ' : 'ESTIMATED RATE'}
-            </p>
-            {price_cad ? (
-              <>
-                <span className="text-xl font-black text-[#0f51ec]">${parseInt(price_cad)}</span>
-                <span className="text-[10px] text-slate-500 font-medium">
-                  {isFr ? ' / nuit' : ' / night'}
-                </span>
-              </>
+        <div className="sm:col-span-6 flex flex-col justify-between gap-5">
+          <div className="space-y-3 text-sm leading-relaxed text-slate-600">
+            {descParagraphs.length > 0 ? (
+              descParagraphs.map((para, idx) => <p key={idx}>{para}</p>)
             ) : (
-              <span className="text-xs text-slate-400">
-                {isFr ? 'Voir le tarif' : 'Check price'}
-              </span>
+              <p>{fallbackDesc}</p>
             )}
           </div>
-          <a
-            href={bookingUrl}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            className="bg-[#0f51ec] hover:bg-[#003cba] text-white px-4 py-2 rounded-full font-bold transition-all flex items-center gap-1.5 text-xs shadow-md"
-          >
-            {isFr ? 'Voir les disponibilités' : 'Check Availability'} <ExternalLink size={14} />
-          </a>
+
+          <div>
+            <a
+              href={bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="inline-flex items-center justify-center gap-2.5 w-full h-11 px-5 rounded-full bg-[#0f51ec] hover:bg-[#003cba] text-white text-sm font-semibold shadow-sm transition-colors"
+            >
+              {isVrbo ? (
+                <>
+                  <span>{isFr ? 'Voir les disponibilités sur' : 'Check Availability on'}</span>
+                  <img
+                    src="/images/Vrbo-Logo.svg"
+                    alt="Vrbo"
+                    className="h-4 w-auto brightness-0 invert"
+                  />
+                </>
+              ) : isExpedia ? (
+                <>
+                  <span>{isFr ? 'Voir les disponibilités sur' : 'Check Availability on'}</span>
+                  <img
+                    src="/images/Expedia_Logo.svg"
+                    alt="Expedia"
+                    className="h-4 w-auto brightness-0 invert"
+                  />
+                </>
+              ) : (
+                <>
+                  <span>{isFr ? 'Voir les disponibilités' : 'Check Availability'}</span>
+                  <ExternalLink size={15} />
+                </>
+              )}
+            </a>
+          </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

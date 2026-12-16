@@ -34,6 +34,7 @@ export async function POST(request: Request) {
       featuredImage: body.featuredImage,
       imageAlt: body.imageAlt,
       seoTitle: body.seoTitle,
+      metaDescription: body.metaDescription,
       seoKeywords: body.seoKeywords,
       locale,
       translationOf: body.translationOf ?? null,

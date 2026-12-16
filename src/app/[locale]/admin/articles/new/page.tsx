@@ -34,6 +34,7 @@ export default function NewArticlePage() {
   const [featuredImage, setFeaturedImage] = useState('');
   const [imageAlt, setImageAlt] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
   const [seoKeywords, setSeoKeywords] = useState('');
   const [ctaTitle, setCtaTitle] = useState('');
   const [ctaButton, setCtaButton] = useState('');
@@ -50,7 +51,7 @@ export default function NewArticlePage() {
       await fetch('/api/admin/articles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, slug, content, excerpt, category, author, articleType, featuredImage, imageAlt, seoTitle, seoKeywords, ctaTitle, ctaButton, ctaLink, faq, isPublished }),
+        body: JSON.stringify({ title, slug, content, excerpt, category, author, articleType, featuredImage, imageAlt, seoTitle, metaDescription, seoKeywords, ctaTitle, ctaButton, ctaLink, faq, isPublished }),
       });
       router.push(`/${locale}/admin/articles`);
     } finally {
@@ -248,11 +249,26 @@ export default function NewArticlePage() {
             </div>
           </AdminCard>
 
-          <AdminCard title="SEO" subtitle="Search engine title and keywords">
+          <AdminCard title="SEO" subtitle="Search engine title, meta description and keywords">
             <div className="space-y-3">
               <div>
                 <label className={ADMIN_LABEL_CLASS}>SEO Title</label>
                 <input value={seoTitle} onChange={e => setSeoTitle(e.target.value)} className={ADMIN_INPUT_CLASS} />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className={ADMIN_LABEL_CLASS}>Meta Description</label>
+                  <span className={`text-[11px] font-medium ${metaDescription.length > 160 ? 'text-amber-600' : 'text-slate-400'}`}>
+                    {metaDescription.length} / 160
+                  </span>
+                </div>
+                <textarea
+                  value={metaDescription}
+                  onChange={e => setMetaDescription(e.target.value)}
+                  rows={3}
+                  className={ADMIN_TEXTAREA_CLASS}
+                  placeholder="140–160 characters summarizing this article for Google search results (falls back to Excerpt if empty)"
+                />
               </div>
               <div>
                 <label className={ADMIN_LABEL_CLASS}>SEO Keywords</label>

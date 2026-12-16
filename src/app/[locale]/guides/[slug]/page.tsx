@@ -57,7 +57,7 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
   try {
     // Métadonnées seulement (sans le contenu) : le cache Redis stocke ce qui est
     // petit. Le corps est lu en base à la volée (getArticleContent).
-    const metaRows = await getCached<any[]>(`articles:meta:v3:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
+    const metaRows = await getCached<any[]>(`articles:meta:v4:${locale}:${slug}${preview ? ':preview' : ''}`, () =>
       db.select({
         id: articles.id,
         slug: articles.slug,
@@ -68,6 +68,7 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
         featuredImage: articles.featuredImage,
         imageAlt: articles.imageAlt,
         seoTitle: articles.seoTitle,
+        metaDescription: articles.metaDescription,
         faq: articles.faq,
         type: articles.type,
         locale: articles.locale,
@@ -136,6 +137,7 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
       imageAlt: dbArticle.imageAlt || undefined,
       author: dbArticle.author || "Editorial Team",
       seoTitle: dbArticle.seoTitle || undefined,
+      metaDescription: dbArticle.metaDescription || undefined,
       faq: (dbArticle.faq as { question: string; answer: string }[]) || [],
       ctaTitle: dbArticle.ctaTitle || undefined,
       ctaButton: dbArticle.ctaButton || undefined,
@@ -164,7 +166,8 @@ export async function generateMetadata({ params, searchParams }: Props & {
   if (!article) {
     return { title: "Article Not Found", robots: { index: false, follow: false } };
   }
-  const description = article.excerpt
+  const description = article.metaDescription
+    || article.excerpt
     || `${article.title} — Practical advice and curated picks from Chalet Express guides.`;
   const image = article.image && article.image !== '/placeholder.jpg'
     ? article.image

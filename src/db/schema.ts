@@ -70,6 +70,7 @@ export const articles = pgTable('articles', {
   featuredImage: text('featured_image'),
   imageAlt: varchar('image_alt', { length: 255 }),
   seoTitle: varchar('seo_title', { length: 255 }),
+  metaDescription: text('meta_description'),
   seoKeywords: text('seo_keywords'),
   locale: varchar('locale', { length: 10 }).default('en').notNull(),
   translationOf: integer('translation_of'),

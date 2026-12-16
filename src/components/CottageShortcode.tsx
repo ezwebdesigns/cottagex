@@ -21,6 +21,8 @@ interface Cottage {
   bedrooms:      number | null
   bathrooms:     number | null
   amenities:     string[]
+  description?:  string | null
+  description_fr?: string | null
   affiliate_url: string | null
   google_link:   string | null
   is_featured:   boolean
@@ -70,7 +72,7 @@ export function CottageShortcode({ cottages, layout = 'list' }: CottageShortcode
   }
 
   return (
-    <div className="not-prose my-6 space-y-4">
+    <div className="not-prose my-8 divide-y divide-slate-200/80">
       {cottages.map((cottage, i) => (
         <ListicleCard
           key={cottage.id}

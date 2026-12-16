@@ -65,7 +65,7 @@ function buildCacheKey(opts) {
   parts.push(`sort:${opts.sort || 'rating'}`)
   parts.push(`feat:${opts.featuredOnly !== false}`)
   parts.push(`aff:${opts.affiliateOnly || false}`)
-  return `cottages:${parts.join(':')}`
+  return `cottages:v2:${parts.join(':')}`
 }
 
 async function fetchCottagesFromDB(opts) {
@@ -152,6 +152,8 @@ async function fetchCottagesFromDB(opts) {
       bedrooms,
       bathrooms,
       amenities,
+      description,
+      description_fr,
       check_in_time,
       check_out_time,
       google_link,

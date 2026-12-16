@@ -279,6 +279,7 @@ export type ArticleInput = {
   featuredImage?: string | null;
   imageAlt?: string | null;
   seoTitle?: string | null;
+  metaDescription?: string | null;
   seoKeywords?: string | null;
   faq?: unknown;
   ctaTitle?: string | null;
@@ -299,6 +300,7 @@ export async function translateArticleFields(article: ArticleInput): Promise<{
     excerpt: string;
     imageAlt: string;
     seoTitle: string;
+    metaDescription: string;
     seoKeywords: string;
     ctaTitle: string;
     ctaButton: string;
@@ -310,6 +312,7 @@ export async function translateArticleFields(article: ArticleInput): Promise<{
     article.title || '',
     article.excerpt || '',
     article.seoTitle || '',
+    article.metaDescription || '',
     article.seoKeywords || '',
     article.imageAlt || '',
     article.ctaTitle || '',
@@ -337,7 +340,7 @@ export async function translateArticleFields(article: ArticleInput): Promise<{
     return { ok: false, chars: plainRes.chars, skipped: htmlRes.skipped, error: htmlRes.error };
   }
 
-  const [tTitle, tExcerpt, tSeoTitle, tSeoKeywords, tImageAlt, tCtaTitle, tCtaButton, ...tFaq] = plainRes.translations;
+  const [tTitle, tExcerpt, tSeoTitle, tMetaDescription, tSeoKeywords, tImageAlt, tCtaTitle, tCtaButton, ...tFaq] = plainRes.translations;
   const frFaq = faqList.map((_, i) => ({
     question: tFaq[i * 2] || '',
     answer: tFaq[i * 2 + 1] || '',
@@ -351,6 +354,7 @@ export async function translateArticleFields(article: ArticleInput): Promise<{
       content: htmlRes.translations[0] || '',
       excerpt: tExcerpt,
       seoTitle: tSeoTitle,
+      metaDescription: tMetaDescription,
       seoKeywords: tSeoKeywords,
       imageAlt: tImageAlt,
       ctaTitle: tCtaTitle,
@@ -385,6 +389,7 @@ export async function upsertArticleFrTranslation(
     featuredImage: enArticle.featuredImage || null,
     imageAlt: tr.fields.imageAlt || null,
     seoTitle: tr.fields.seoTitle || null,
+    metaDescription: tr.fields.metaDescription || null,
     seoKeywords: tr.fields.seoKeywords || null,
     locale: 'fr',
     translationOf: enArticle.id,
@@ -406,6 +411,7 @@ export async function upsertArticleFrTranslation(
       featuredImage: enArticle.featuredImage || null,
       imageAlt: tr.fields.imageAlt || null,
       seoTitle: tr.fields.seoTitle || null,
+      metaDescription: tr.fields.metaDescription || null,
       seoKeywords: tr.fields.seoKeywords || null,
       translationOf: enArticle.id,
       faq: tr.fields.faq,

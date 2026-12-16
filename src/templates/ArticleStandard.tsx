@@ -64,6 +64,7 @@ type ArticleStandardProps = {
     image: string;
     imageAlt?: string;
     author?: string;
+    metaDescription?: string;
     ctaTitle?: string;
     ctaButton?: string;
     ctaLink?: string;
@@ -93,7 +94,7 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
       ]} />
       <ArticleSchema
         title={article.title}
-        description={article.excerpt}
+        description={article.metaDescription || article.excerpt || ''}
         image={article.image}
         date={article.publishedIso || article.date}
         dateModified={article.updatedIso || article.dateModified}

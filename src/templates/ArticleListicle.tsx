@@ -30,6 +30,7 @@ type ArticleListicleProps = {
     title: string;
     content: string;
     excerpt?: string;
+    metaDescription?: string;
     author?: string;
     date: string;
     dateModified?: string;
@@ -65,7 +66,7 @@ export default function ArticleListicle({ locale, article, toc, enhancedContent,
       ]} />
       <ArticleSchema
         title={article.title}
-        description={article.excerpt || ''}
+        description={article.metaDescription || article.excerpt || ''}
         image={article.image}
         date={article.publishedIso || article.date}
         dateModified={article.updatedIso || article.dateModified}
