@@ -147,18 +147,18 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
       </div>
 
       {/* 2-Column Editorial Split: Image | Description + Amenities + Branded CTA */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
         <div className="sm:col-span-6">
-          <div className="relative rounded-2xl overflow-hidden h-56 sm:h-full sm:min-h-[240px] bg-slate-100 border border-slate-200/70">
+          <div className="relative rounded-2xl overflow-hidden h-56 sm:h-[225px] bg-slate-100 border border-slate-200/70">
             {thumbnail ? (
               <img
                 src={thumbnail}
                 alt={image_alt || name}
                 loading={priority ? 'eager' : 'lazy'}
-                className="w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-slate-100 flex items-center justify-center text-2xl">
+              <div className="absolute inset-0 w-full h-full bg-slate-100 flex items-center justify-center text-2xl">
                 🏡
               </div>
             )}
@@ -168,9 +168,9 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
           </div>
         </div>
 
-        <div className="sm:col-span-6 flex flex-col justify-between gap-4">
-          <div className="space-y-4">
-            <div className="space-y-2.5 text-sm leading-relaxed text-slate-600">
+        <div className="sm:col-span-6 sm:min-h-[225px] flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="space-y-2 text-sm leading-relaxed text-slate-600">
               {descParagraphs.length > 0 ? (
                 descParagraphs.map((para, idx) => <p key={idx}>{para}</p>)
               ) : (
@@ -180,7 +180,7 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
 
             {orderedPills.length > 0 && (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#191e3b] mb-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#191e3b] mb-1.5">
                   {isFr ? 'Équipements' : 'Amenities'}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5">
