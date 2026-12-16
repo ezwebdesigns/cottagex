@@ -117,9 +117,6 @@ export default async function RootLayout({
             __html: `(function(i,m,p,a,c,t){c.ire_o=p;c[p]=c[p]||function(){(c[p].a=c[p].a||[]).push(arguments)};t=a.createElement(m);var z=a.getElementsByTagName(m)[0];t.async=1;t.src=i;z.parentNode.insertBefore(t,z)})('https://utt.impactcdn.com/P-A3676759-1993-4858-8ec0-e58d59aef6931.js','script','impactStat',document,window);impactStat('transformLinks');impactStat('trackImpression');`
           }}
         />
-        {/* Adsense */}
-        <meta name="google-adsense-account" content="ca-pub-6055062214366488">
-
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
