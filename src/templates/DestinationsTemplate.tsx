@@ -62,8 +62,6 @@ export default function DestinationsTemplate({
   const ctaDescription = hub.bottomCta.description || pageData.ctaDescription;
   const ctaPrimaryText = hub.bottomCta.primaryText || pageData.ctaButton;
   const ctaPrimaryLink = resolveHref(hub.bottomCta.primaryLink || pageData.ctaLink || `/${locale}/search`);
-  const ctaSecondaryText = hub.bottomCta.secondaryText;
-  const ctaSecondaryLink = resolveHref(hub.bottomCta.secondaryLink);
 
   const heroTitle = hub.hero.title || pageData.title;
   const homeLabel = isFr ? 'Accueil' : 'Home';
@@ -398,15 +396,6 @@ export default function DestinationsTemplate({
                   >
                     <span>{ctaPrimaryText}</span>
                     <ArrowRight className="w-4 h-4" />
-                  </SmartLink>
-                )}
-                {ctaSecondaryText && ctaSecondaryLink && (
-                  <SmartLink
-                    href={ctaSecondaryLink}
-                    locale={locale}
-                    className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white border border-slate-200 hover:border-[#0f51ec] text-[#0f51ec] text-sm font-semibold transition-colors"
-                  >
-                    <span>{ctaSecondaryText}</span>
                   </SmartLink>
                 )}
               </div>

@@ -882,7 +882,7 @@ export default function DestinationsPageEditor({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={ADMIN_LABEL_CLASS}>Primary Button Text</label>
+              <label className={ADMIN_LABEL_CLASS}>Button Text</label>
               <input
                 value={value.bottomCta.primaryText}
                 onChange={(e) =>
@@ -895,39 +895,13 @@ export default function DestinationsPageEditor({
               />
             </div>
             <div>
-              <label className={ADMIN_LABEL_CLASS}>Primary Button Link</label>
+              <label className={ADMIN_LABEL_CLASS}>Button Link</label>
               <input
                 value={value.bottomCta.primaryLink}
                 onChange={(e) =>
                   onChange({
                     ...value,
                     bottomCta: { ...value.bottomCta, primaryLink: e.target.value },
-                  })
-                }
-                className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}
-              />
-            </div>
-            <div>
-              <label className={ADMIN_LABEL_CLASS}>Secondary Button Text (Optional)</label>
-              <input
-                value={value.bottomCta.secondaryText}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    bottomCta: { ...value.bottomCta, secondaryText: e.target.value },
-                  })
-                }
-                className={ADMIN_INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className={ADMIN_LABEL_CLASS}>Secondary Button Link</label>
-              <input
-                value={value.bottomCta.secondaryLink}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    bottomCta: { ...value.bottomCta, secondaryLink: e.target.value },
                   })
                 }
                 className={`${ADMIN_INPUT_CLASS} font-mono text-xs`}

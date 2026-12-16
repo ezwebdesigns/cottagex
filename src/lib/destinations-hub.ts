@@ -61,8 +61,6 @@ export type DestinationsHubData = {
     description: string;
     primaryText: string;
     primaryLink: string;
-    secondaryText: string;
-    secondaryLink: string;
   };
 };
 
@@ -289,8 +287,6 @@ const DEFAULT_EN: DestinationsHubData = {
       'Filter verified lakefront cabins, alpine chalets, and coastal retreats by amenities, bedrooms, and province across all eight destinations.',
     primaryText: 'Browse All Cottages',
     primaryLink: '/{locale}/search',
-    secondaryText: 'Featured: Ontario',
-    secondaryLink: '/{locale}/cottage-country/ontario',
   },
 };
 
@@ -505,8 +501,6 @@ const DEFAULT_FR: DestinationsHubData = {
       'Filtrez nos chalets en bord de lac, retraites alpines et maisons côtières par équipements, chambres et province à travers les huit destinations.',
     primaryText: 'Voir tous les chalets',
     primaryLink: '/{locale}/search',
-    secondaryText: 'Vedette : Ontario',
-    secondaryLink: '/{locale}/cottage-country/ontario',
   },
 };
 
@@ -590,8 +584,6 @@ export function normalizeDestinationsHubData(raw: unknown, locale: 'en' | 'fr' =
     description: r.bottomCta?.description ?? def.bottomCta.description,
     primaryText: r.bottomCta?.primaryText ?? def.bottomCta.primaryText,
     primaryLink: r.bottomCta?.primaryLink ?? def.bottomCta.primaryLink,
-    secondaryText: r.bottomCta?.secondaryText ?? def.bottomCta.secondaryText,
-    secondaryLink: r.bottomCta?.secondaryLink ?? def.bottomCta.secondaryLink,
   };
 
   return { hero, provinces, editorial, bottomCta };
