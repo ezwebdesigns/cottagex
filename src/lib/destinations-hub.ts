@@ -8,13 +8,15 @@ export type DestinationSubLink = {
 export type DestinationProvinceCard = {
   slug: string;
   silhouetteCode: string;
-  regionCode: DestinationsRegionCode;
+  regionCode?: DestinationsRegionCode;
   name: string;
   badge: string;
   description: string;
-  keywords: string;
+  keywords?: string;
   image: string;
   imageAlt: string;
+  mapImage: string;
+  mapImageAlt: string;
   ctaLabel: string;
   ctaLink: string;
   subLinks: DestinationSubLink[];
@@ -25,18 +27,34 @@ export type DestinationsHubData = {
     badge: string;
     title: string;
     subtitle: string;
-    searchPlaceholder: string;
-    regionLabels: {
-      all: string;
-      central: string;
-      west: string;
-      atlantic: string;
-    };
+    image: string;
+    imageAlt: string;
   };
   provinces: DestinationProvinceCard[];
   editorial: {
+    badge: string;
     title: string;
     body: string;
+    ctaText: string;
+    ctaLink: string;
+    trustTitle: string;
+    trustSubtitle: string;
+    mainCard: {
+      image: string;
+      imageAlt: string;
+      title: string;
+      subtitle: string;
+    };
+    topCard: {
+      image: string;
+      imageAlt: string;
+      badge: string;
+    };
+    bottomCard: {
+      image: string;
+      imageAlt: string;
+      badge: string;
+    };
   };
   bottomCta: {
     title: string;
@@ -66,13 +84,8 @@ const DEFAULT_EN: DestinationsHubData = {
     title: 'Destinations Across Canada',
     subtitle:
       'Explore curated cottage country, alpine lodges, and oceanfront retreats across eight iconic provinces — from Pacific surf towns to Atlantic lighthouses.',
-    searchPlaceholder: 'Search province or region...',
-    regionLabels: {
-      all: 'All Provinces',
-      central: 'Central Canada',
-      west: 'West & Prairies',
-      atlantic: 'Atlantic Coast',
-    },
+    image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7c781214-oi9XLCYhDNpFDHJpc5AF9wP0ve0iPs.jpg',
+    imageAlt: 'Lakeside Canadian cottage dock surrounded by pines and calm water',
   },
   provinces: [
     {
@@ -85,6 +98,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'ontario muskoka haliburton georgian bay wasaga beach lakes cottage country',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7c781214-oi9XLCYhDNpFDHJpc5AF9wP0ve0iPs.jpg',
       imageAlt: 'Scenic lakefront cottage dock in Ontario cottage country',
+      mapImage: '',
+      mapImageAlt: 'Ontario province map',
       ctaLabel: 'Explore Ontario',
       ctaLink: '/{locale}/cottage-country/ontario',
       subLinks: [
@@ -104,6 +119,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'quebec charlevoix sutton mont-tremblant laurentians eastern townships chalets',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-f2442248-UbelNJ2QP40W4Qj4MOUAZNDJnfFbWC.jpg',
       imageAlt: 'Timber chalet surrounded by forest and mountains in Quebec',
+      mapImage: '',
+      mapImageAlt: 'Quebec province map',
       ctaLabel: 'Explore Quebec',
       ctaLink: '/{locale}/cottage-country/quebec',
       subLinks: [
@@ -123,6 +140,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'british columbia whistler vancouver island tofino okanagan mountains coast',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-4475fdf6-RnN8ueF8cLduKx2r30LJIuKxjfZqgl.jpg',
       imageAlt: 'Pacific coast and mountain cabin scenery in British Columbia',
+      mapImage: '',
+      mapImageAlt: 'British Columbia province map',
       ctaLabel: 'Explore British Columbia',
       ctaLink: '/{locale}/cottage-country/british-columbia',
       subLinks: [
@@ -142,6 +161,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'alberta sylvan lake banff canmore jasper rockies alpine cabins',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-6d038715-22Dw68a8twPXzJGdejEURiLqFEAwUd.png',
       imageAlt: 'Alpine lake and Canadian Rockies backdrop in Alberta',
+      mapImage: '',
+      mapImageAlt: 'Alberta province map',
       ctaLabel: 'Explore Alberta',
       ctaLink: '/{locale}/cottage-country/alberta',
       subLinks: [
@@ -161,6 +182,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'new brunswick bay of fundy shediac acadian coast forest cabins',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-cc333811-esipADHouBCaqBbM7VxyPsROVrCtgL.png',
       imageAlt: 'Scenic coastal cabin overlooking the water in New Brunswick',
+      mapImage: '',
+      mapImageAlt: 'New Brunswick province map',
       ctaLabel: 'Explore New Brunswick',
       ctaLink: '/{locale}/cottage-country/new-brunswick',
       subLinks: [
@@ -180,6 +203,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'nova scotia south shore cape breton cabot trail lunenburg oceanfront',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-788c437d-laI6KjPpU2xoxQF32SqFcGsCRJpDEa.png',
       imageAlt: 'Oceanfront cottage overlooking rocky Atlantic shoreline in Nova Scotia',
+      mapImage: '',
+      mapImageAlt: 'Nova Scotia province map',
       ctaLabel: 'Explore Nova Scotia',
       ctaLink: '/{locale}/cottage-country/nova-scotia',
       subLinks: [
@@ -199,6 +224,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'pei prince edward island stanhope cavendish red sand beaches coastal',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7862f42d-yI69T3b2QVL5adfxv6rz8nyZfX0HUG.jpg',
       imageAlt: 'Coastal red-sand shoreline and cottage scenery in Prince Edward Island',
+      mapImage: '',
+      mapImageAlt: 'Prince Edward Island province map',
       ctaLabel: 'Explore PEI',
       ctaLink: '/{locale}/cottage-country/pei',
       subLinks: [
@@ -218,6 +245,8 @@ const DEFAULT_EN: DestinationsHubData = {
       keywords: 'manitoba lake winnipeg gimli whiteshell riding mountain clear lake cabins',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-ec78b66b-naWCYc11ZmVRZSYVbahwsteRujYj06.png',
       imageAlt: 'Lakefront sunset and boreal pine cabin in Manitoba',
+      mapImage: '',
+      mapImageAlt: 'Manitoba province map',
       ctaLabel: 'Explore Manitoba',
       ctaLink: '/{locale}/cottage-country/manitoba',
       subLinks: [
@@ -229,9 +258,30 @@ const DEFAULT_EN: DestinationsHubData = {
     },
   ],
   editorial: {
+    badge: 'START EXPLORING',
     title: 'How to Choose Your Canadian Cottage Destination',
     body:
-      'Every Canadian province offers a distinct rhythm for cottage getaways. Central Canada pairs classic dockside summers and colourful autumn foliage in Ontario and Quebec with four-season chalets near ski hills and Nordic spas, while Western Canada rewards travelers with dramatic Pacific surf coastlines and alpine stays along the Rockies.\n\nOn the Atlantic coast, Nova Scotia, New Brunswick, and Prince Edward Island blend warm maritime hospitality with oceanfront decks, lighthouses, and red-sand beaches. Use the regional filters above to compare provinces, explore local sub-regions, and jump directly into verified VRBO and Expedia listings with zero extra booking fees from Chalet Express.',
+      'Every Canadian province offers a distinct rhythm for cottage getaways. Central Canada pairs classic dockside summers and colourful autumn foliage in Ontario and Quebec with four-season chalets near ski hills and Nordic spas, while Western Canada rewards travelers with dramatic Pacific surf coastlines and alpine stays along the Rockies.\n\nOn the Atlantic coast, Nova Scotia, New Brunswick, and Prince Edward Island blend warm maritime hospitality with oceanfront decks, lighthouses, and red-sand beaches. Explore our provincial guides above and compare verified VRBO and Expedia listings with zero extra booking fees from Chalet Express.',
+    ctaText: 'Explore Now',
+    ctaLink: '/{locale}/search',
+    trustTitle: '240+ Verified Cottages',
+    trustSubtitle: 'Across 8 Canadian provinces',
+    mainCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-6d038715-22Dw68a8twPXzJGdejEURiLqFEAwUd.png',
+      imageAlt: 'Turquoise alpine lake and Canadian Rockies backdrop',
+      title: 'Canadian Rockies',
+      subtitle: 'Alberta & British Columbia',
+    },
+    topCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-f2442248-UbelNJ2QP40W4Qj4MOUAZNDJnfFbWC.jpg',
+      imageAlt: 'Four-season timber chalet nestled in forested hills',
+      badge: 'Four-Season Chalets',
+    },
+    bottomCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7862f42d-yI69T3b2QVL5adfxv6rz8nyZfX0HUG.jpg',
+      imageAlt: 'Coastal red-sand shoreline and oceanfront cottage stays',
+      badge: 'Coastal Escapes',
+    },
   },
   bottomCta: {
     title: 'Ready to Compare Cottages Across Canada?',
@@ -250,13 +300,8 @@ const DEFAULT_FR: DestinationsHubData = {
     title: 'Destinations de chalets au Canada',
     subtitle:
       'Explorez nos régions de villégiature, chalets alpins et retraites en bord de mer à travers huit provinces emblématiques — des plages du Pacifique aux phares de l’Atlantique.',
-    searchPlaceholder: 'Rechercher une province ou région...',
-    regionLabels: {
-      all: 'Toutes les provinces',
-      central: 'Centre du Canada',
-      west: 'Ouest et Prairies',
-      atlantic: 'Côte atlantique',
-    },
+    image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7c781214-oi9XLCYhDNpFDHJpc5AF9wP0ve0iPs.jpg',
+    imageAlt: 'Quai au bord d’un lac entouré de pins devant un chalet canadien',
   },
   provinces: [
     {
@@ -269,6 +314,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'ontario muskoka haliburton georgian bay wasaga beach lacs chalets',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7c781214-oi9XLCYhDNpFDHJpc5AF9wP0ve0iPs.jpg',
       imageAlt: 'Quai pittoresque au bord d’un lac en Ontario',
+      mapImage: '',
+      mapImageAlt: 'Carte de l’Ontario',
       ctaLabel: 'Explorer l’Ontario',
       ctaLink: '/{locale}/cottage-country/ontario',
       subLinks: [
@@ -288,6 +335,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'quebec charlevoix sutton mont-tremblant laurentides estrie chalets',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-f2442248-UbelNJ2QP40W4Qj4MOUAZNDJnfFbWC.jpg',
       imageAlt: 'Chalet en bois entouré de forêts et de montagnes au Québec',
+      mapImage: '',
+      mapImageAlt: 'Carte du Québec',
       ctaLabel: 'Explorer le Québec',
       ctaLink: '/{locale}/cottage-country/quebec',
       subLinks: [
@@ -307,6 +356,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'colombie-britannique british columbia whistler tofino ile de vancouver okanagan',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-4475fdf6-RnN8ueF8cLduKx2r30LJIuKxjfZqgl.jpg',
       imageAlt: 'Côte du Pacifique et montagnes en Colombie-Britannique',
+      mapImage: '',
+      mapImageAlt: 'Carte de la Colombie-Britannique',
       ctaLabel: 'Explorer la C.-B.',
       ctaLink: '/{locale}/cottage-country/british-columbia',
       subLinks: [
@@ -326,6 +377,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'alberta sylvan lake banff canmore jasper rocheuses chalets alpins',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-6d038715-22Dw68a8twPXzJGdejEURiLqFEAwUd.png',
       imageAlt: 'Lac alpin et montagnes Rocheuses en Alberta',
+      mapImage: '',
+      mapImageAlt: 'Carte de l’Alberta',
       ctaLabel: 'Explorer l’Alberta',
       ctaLink: '/{locale}/cottage-country/alberta',
       subLinks: [
@@ -345,6 +398,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'nouveau-brunswick new brunswick baie de fundy shediac cote acadienne',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-cc333811-esipADHouBCaqBbM7VxyPsROVrCtgL.png',
       imageAlt: 'Chalet côtier face à la mer au Nouveau-Brunswick',
+      mapImage: '',
+      mapImageAlt: 'Carte du Nouveau-Brunswick',
       ctaLabel: 'Explorer le N.-B.',
       ctaLink: '/{locale}/cottage-country/new-brunswick',
       subLinks: [
@@ -364,6 +419,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'nouvelle-ecosse nova scotia south shore cap breton cabot trail ocean',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-788c437d-laI6KjPpU2xoxQF32SqFcGsCRJpDEa.png',
       imageAlt: 'Chalet en bord d’océan sur la côte de la Nouvelle-Écosse',
+      mapImage: '',
+      mapImageAlt: 'Carte de la Nouvelle-Écosse',
       ctaLabel: 'Explorer la Nouvelle-Écosse',
       ctaLink: '/{locale}/cottage-country/nova-scotia',
       subLinks: [
@@ -383,6 +440,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'pei ile-du-prince-edouard stanhope cavendish sable rouge plages',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7862f42d-yI69T3b2QVL5adfxv6rz8nyZfX0HUG.jpg',
       imageAlt: 'Littoral de sable rouge à l’Île-du-Prince-Édouard',
+      mapImage: '',
+      mapImageAlt: 'Carte de l’Île-du-Prince-Édouard',
       ctaLabel: 'Explorer l’Î.-P.-É.',
       ctaLink: '/{locale}/cottage-country/pei',
       subLinks: [
@@ -402,6 +461,8 @@ const DEFAULT_FR: DestinationsHubData = {
       keywords: 'manitoba lac winnipeg gimli whiteshell clear lake chalets',
       image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-ec78b66b-naWCYc11ZmVRZSYVbahwsteRujYj06.png',
       imageAlt: 'Coucher de soleil au bord d’un lac du Manitoba',
+      mapImage: '',
+      mapImageAlt: 'Carte du Manitoba',
       ctaLabel: 'Explorer le Manitoba',
       ctaLink: '/{locale}/cottage-country/manitoba',
       subLinks: [
@@ -413,9 +474,30 @@ const DEFAULT_FR: DestinationsHubData = {
     },
   ],
   editorial: {
+    badge: 'COMMENCEZ ICI',
     title: 'Comment choisir votre destination de chalet au Canada',
     body:
-      'Chaque province canadienne propose un rythme unique pour vos vacances en chalet. Le Centre du Canada allie étés au bord des lacs et couleurs d’automne en Ontario comme au Québec avec des chalets quatre saisons près des stations de ski et des spas nordiques, tandis que l’Ouest séduit par ses côtes du Pacifique et les paysages alpins des Rocheuses.\n\nSur la côte atlantique, la Nouvelle-Écosse, le Nouveau-Brunswick et l’Île-du-Prince-Édouard marient hospitalité maritime, terrasses face à l’océan, phares et plages de sable rouge. Utilisez les filtres régionaux ci-dessus pour comparer les provinces, explorer les sous-régions et accéder directement aux annonces vérifiées sur VRBO et Expedia sans frais supplémentaires.',
+      'Chaque province canadienne propose un rythme unique pour vos vacances en chalet. Le Centre du Canada allie étés au bord des lacs et couleurs d’automne en Ontario comme au Québec avec des chalets quatre saisons près des stations de ski et des spas nordiques, tandis que l’Ouest séduit par ses côtes du Pacifique et les paysages alpins des Rocheuses.\n\nSur la côte atlantique, la Nouvelle-Écosse, le Nouveau-Brunswick et l’Île-du-Prince-Édouard marient hospitalité maritime, terrasses face à l’océan, phares et plages de sable rouge. Consultez nos guides par province ci-dessus et accédez aux annonces vérifiées sur VRBO et Expedia sans frais supplémentaires.',
+    ctaText: 'Explorer maintenant',
+    ctaLink: '/{locale}/search',
+    trustTitle: '240+ chalets vérifiés',
+    trustSubtitle: 'Dans 8 provinces canadiennes',
+    mainCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-6d038715-22Dw68a8twPXzJGdejEURiLqFEAwUd.png',
+      imageAlt: 'Lac alpin turquoise et montagnes Rocheuses',
+      title: 'Rocheuses canadiennes',
+      subtitle: 'Alberta & Colombie-Britannique',
+    },
+    topCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/settings-f2442248-UbelNJ2QP40W4Qj4MOUAZNDJnfFbWC.jpg',
+      imageAlt: 'Chalet en bois quatre saisons entouré de forêt',
+      badge: 'Chalets 4 saisons',
+    },
+    bottomCard: {
+      image: 'https://vlnh9d6siarbizgq.public.blob.vercel-storage.com/migrated/pages-7862f42d-yI69T3b2QVL5adfxv6rz8nyZfX0HUG.jpg',
+      imageAlt: 'Côte atlantique et plages de sable rouge',
+      badge: 'Escapades côtières',
+    },
   },
   bottomCta: {
     title: 'Prêt à comparer les chalets partout au Canada ?',
@@ -441,13 +523,8 @@ export function normalizeDestinationsHubData(raw: unknown, locale: 'en' | 'fr' =
     badge: r.hero?.badge ?? def.hero.badge,
     title: r.hero?.title ?? def.hero.title,
     subtitle: r.hero?.subtitle ?? def.hero.subtitle,
-    searchPlaceholder: r.hero?.searchPlaceholder ?? def.hero.searchPlaceholder,
-    regionLabels: {
-      all: r.hero?.regionLabels?.all ?? def.hero.regionLabels.all,
-      central: r.hero?.regionLabels?.central ?? def.hero.regionLabels.central,
-      west: r.hero?.regionLabels?.west ?? def.hero.regionLabels.west,
-      atlantic: r.hero?.regionLabels?.atlantic ?? def.hero.regionLabels.atlantic,
-    },
+    image: typeof r.hero?.image === 'string' ? r.hero.image : def.hero.image,
+    imageAlt: typeof r.hero?.imageAlt === 'string' ? r.hero.imageAlt : def.hero.imageAlt,
   };
 
   const provinces: DestinationProvinceCard[] =
@@ -457,7 +534,7 @@ export function normalizeDestinationsHubData(raw: unknown, locale: 'en' | 'fr' =
           const region: DestinationsRegionCode =
             p?.regionCode === 'central' || p?.regionCode === 'west' || p?.regionCode === 'atlantic'
               ? p.regionCode
-              : fallback.regionCode;
+              : (fallback.regionCode || 'central');
           return {
             slug: typeof p?.slug === 'string' ? p.slug : fallback.slug,
             silhouetteCode: typeof p?.silhouetteCode === 'string' && p.silhouetteCode ? p.silhouetteCode : (p?.slug || fallback.silhouetteCode),
@@ -468,6 +545,8 @@ export function normalizeDestinationsHubData(raw: unknown, locale: 'en' | 'fr' =
             keywords: typeof p?.keywords === 'string' ? p.keywords : fallback.keywords,
             image: typeof p?.image === 'string' ? p.image : fallback.image,
             imageAlt: typeof p?.imageAlt === 'string' ? p.imageAlt : fallback.imageAlt,
+            mapImage: typeof p?.mapImage === 'string' ? p.mapImage : '',
+            mapImageAlt: typeof p?.mapImageAlt === 'string' ? p.mapImageAlt : fallback.mapImageAlt,
             ctaLabel: typeof p?.ctaLabel === 'string' ? p.ctaLabel : fallback.ctaLabel,
             ctaLink: typeof p?.ctaLink === 'string' ? p.ctaLink : fallback.ctaLink,
             subLinks: Array.isArray(p?.subLinks)
@@ -481,8 +560,29 @@ export function normalizeDestinationsHubData(raw: unknown, locale: 'en' | 'fr' =
       : def.provinces;
 
   const editorial = {
+    badge: r.editorial?.badge ?? def.editorial.badge,
     title: r.editorial?.title ?? def.editorial.title,
     body: r.editorial?.body ?? def.editorial.body,
+    ctaText: r.editorial?.ctaText ?? def.editorial.ctaText,
+    ctaLink: r.editorial?.ctaLink ?? def.editorial.ctaLink,
+    trustTitle: r.editorial?.trustTitle ?? def.editorial.trustTitle,
+    trustSubtitle: r.editorial?.trustSubtitle ?? def.editorial.trustSubtitle,
+    mainCard: {
+      image: typeof r.editorial?.mainCard?.image === 'string' ? r.editorial.mainCard.image : def.editorial.mainCard.image,
+      imageAlt: r.editorial?.mainCard?.imageAlt ?? def.editorial.mainCard.imageAlt,
+      title: r.editorial?.mainCard?.title ?? def.editorial.mainCard.title,
+      subtitle: r.editorial?.mainCard?.subtitle ?? def.editorial.mainCard.subtitle,
+    },
+    topCard: {
+      image: typeof r.editorial?.topCard?.image === 'string' ? r.editorial.topCard.image : def.editorial.topCard.image,
+      imageAlt: r.editorial?.topCard?.imageAlt ?? def.editorial.topCard.imageAlt,
+      badge: r.editorial?.topCard?.badge ?? def.editorial.topCard.badge,
+    },
+    bottomCard: {
+      image: typeof r.editorial?.bottomCard?.image === 'string' ? r.editorial.bottomCard.image : def.editorial.bottomCard.image,
+      imageAlt: r.editorial?.bottomCard?.imageAlt ?? def.editorial.bottomCard.imageAlt,
+      badge: r.editorial?.bottomCard?.badge ?? def.editorial.bottomCard.badge,
+    },
   };
 
   const bottomCta = {
