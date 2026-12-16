@@ -84,18 +84,18 @@ export default function TiptapEditor({
       Table.configure({
         resizable: true,
         HTMLAttributes: {
-          class: 'border-collapse table-auto w-full border border-stone-300 my-4',
+          class: 'w-full my-6 rounded-2xl overflow-hidden border border-blue-200 border-separate border-spacing-0',
         },
       }),
       TableRow,
       TableHeader.configure({
         HTMLAttributes: {
-          class: 'bg-stone-100 font-bold border border-stone-300 p-2',
+          class: 'bg-[#edf4ff] text-[#003cba] font-semibold border-b border-blue-200 border-r border-blue-100 px-4 py-3 text-left',
         },
       }),
       TableCell.configure({
         HTMLAttributes: {
-          class: 'border border-stone-300 p-2',
+          class: 'border-b border-r border-blue-100 px-4 py-3 text-[#191e3b]',
         },
       }),
     ],
@@ -252,7 +252,7 @@ export default function TiptapEditor({
 
       <EditorContent
         editor={editor}
-        className="prose prose-stone max-w-none p-4 min-h-64 focus:outline-none prose-headings:font-serif prose-a:text-[#1F51C6] [&_table]:border-collapse [&_table]:w-full [&_table]:my-4 [&_td]:border [&_td]:border-stone-300 [&_td]:p-2 [&_th]:border [&_th]:border-stone-300 [&_th]:p-2 [&_th]:bg-stone-50"
+        className="prose max-w-none p-4 min-h-64 focus:outline-none prose-headings:font-serif prose-a:text-[#1F51C6]"
       />
 
       {showMediaPicker && (

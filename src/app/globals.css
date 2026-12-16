@@ -49,3 +49,73 @@ body {
   max-width: none;
   margin: 0;
 }
+
+.prose :where(table):not(:where(.not-prose, .not-prose *)) {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 0.875rem !important;
+  overflow: hidden !important;
+  background-color: #ffffff;
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 3px rgba(15, 81, 236, 0.06);
+}
+
+.prose :where(th, td):not(:where(.not-prose, .not-prose *)) {
+  border: 0 !important;
+  border-right: 1px solid #dbeafe !important;
+  border-bottom: 1px solid #dbeafe !important;
+  padding: 0.75rem 1rem !important;
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose :where(th:last-child, td:last-child):not(:where(.not-prose, .not-prose *)) {
+  border-right: 0 !important;
+}
+
+.prose :where(tbody > tr:last-child > td, tbody > tr:last-child > th, table > tr:last-child > td):not(:where(.not-prose, .not-prose *)) {
+  border-bottom: 0 !important;
+}
+
+.prose :where(th):not(:where(.not-prose, .not-prose *)) {
+  background-color: #edf4ff !important;
+  color: #003cba !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid #bfdbfe !important;
+}
+
+.prose :where(td):not(:where(.not-prose, .not-prose *)) {
+  color: #191e3b;
+}
+
+.prose :where(tbody tr:nth-child(even) td):not(:where(.not-prose, .not-prose *)) {
+  background-color: #f8fbff;
+}
+
+.prose :where(tbody tr:hover td):not(:where(.not-prose, .not-prose *)) {
+  background-color: #f1f6ff;
+  transition: background-color 150ms ease;
+}
+
+.prose :where(th p, td p):not(:where(.not-prose, .not-prose *)) {
+  margin: 0 !important;
+}
+
+.prose :where(thead > tr:first-child > :first-child, tbody:first-child > tr:first-child > :first-child, table > tr:first-child > :first-child):not(:where(.not-prose, .not-prose *)) {
+  border-top-left-radius: 0.875rem;
+}
+
+.prose :where(thead > tr:first-child > :last-child, tbody:first-child > tr:first-child > :last-child, table > tr:first-child > :last-child):not(:where(.not-prose, .not-prose *)) {
+  border-top-right-radius: 0.875rem;
+}
+
+.prose :where(tbody:last-child > tr:last-child > :first-child, table > tr:last-child > :first-child):not(:where(.not-prose, .not-prose *)) {
+  border-bottom-left-radius: 0.875rem;
+}
+
+.prose :where(tbody:last-child > tr:last-child > :last-child, table > tr:last-child > :last-child):not(:where(.not-prose, .not-prose *)) {
+  border-bottom-right-radius: 0.875rem;
+}

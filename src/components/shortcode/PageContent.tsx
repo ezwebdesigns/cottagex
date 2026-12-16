@@ -72,7 +72,7 @@ function renderNode(node: any): React.ReactNode {
     case 'table':
       return (
         <div className="overflow-x-auto my-6">
-          <table className="w-full border-collapse border border-gray-200">
+          <table className="w-full border-separate border-spacing-0 rounded-2xl overflow-hidden border border-blue-200">
             <tbody>{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</tbody>
           </table>
         </div>
@@ -80,9 +80,9 @@ function renderNode(node: any): React.ReactNode {
     case 'tableRow':
       return <tr>{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</tr>;
     case 'tableHeader':
-      return <th className="border border-gray-200 p-2 bg-gray-50 font-bold text-left">{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</th>;
+      return <th className="border-b border-r border-blue-200 last:border-r-0 px-4 py-3 bg-[#edf4ff] text-[#003cba] font-semibold text-left">{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</th>;
     case 'tableCell':
-      return <td className="border border-gray-200 p-2 text-left">{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</td>;
+      return <td className="border-b border-r border-blue-100 last:border-r-0 px-4 py-3 text-left text-[#191e3b]">{node.content?.map((n: any, i: number) => <React.Fragment key={i}>{renderNode(n)}</React.Fragment>)}</td>;
     case 'hardBreak':
       return <br />;
     default:
