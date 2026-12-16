@@ -146,10 +146,10 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
         )}
       </div>
 
-      {/* 2-Column Editorial Split: Image + Pills | Description + Branded CTA */}
+      {/* 2-Column Editorial Split: Image | Description + Amenities + Branded CTA */}
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch">
-        <div className="sm:col-span-6 space-y-3">
-          <div className="relative rounded-2xl overflow-hidden h-56 sm:h-52 bg-slate-100 border border-slate-200/70">
+        <div className="sm:col-span-6">
+          <div className="relative rounded-2xl overflow-hidden h-56 sm:h-full sm:min-h-[240px] bg-slate-100 border border-slate-200/70">
             {thumbnail ? (
               <img
                 src={thumbnail}
@@ -166,27 +166,34 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
               #{rank}
             </span>
           </div>
-
-          {orderedPills.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {orderedPills.map((pill) => (
-                <span
-                  key={pill}
-                  className="px-3 py-1 rounded-full bg-[#f3f7ff] border border-blue-100 text-[#0f51ec] text-xs font-medium"
-                >
-                  {pill}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
-        <div className="sm:col-span-6 flex flex-col justify-between gap-5">
-          <div className="space-y-3 text-sm leading-relaxed text-slate-600">
-            {descParagraphs.length > 0 ? (
-              descParagraphs.map((para, idx) => <p key={idx}>{para}</p>)
-            ) : (
-              <p>{fallbackDesc}</p>
+        <div className="sm:col-span-6 flex flex-col justify-between gap-4">
+          <div className="space-y-4">
+            <div className="space-y-2.5 text-sm leading-relaxed text-slate-600">
+              {descParagraphs.length > 0 ? (
+                descParagraphs.map((para, idx) => <p key={idx}>{para}</p>)
+              ) : (
+                <p>{fallbackDesc}</p>
+              )}
+            </div>
+
+            {orderedPills.length > 0 && (
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#191e3b] mb-2">
+                  {isFr ? 'Équipements' : 'Amenities'}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {orderedPills.map((pill) => (
+                    <span
+                      key={pill}
+                      className="px-3 py-1 rounded-full bg-[#f3f7ff] border border-blue-100 text-[#0f51ec] text-xs font-medium"
+                    >
+                      {pill}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 
@@ -203,7 +210,7 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
                   <img
                     src="/images/Vrbo-Logo.svg"
                     alt="Vrbo"
-                    className="h-4 w-auto brightness-0 invert"
+                    className="h-8 w-auto brightness-0 invert -my-1"
                   />
                 </>
               ) : isExpedia ? (
@@ -212,7 +219,7 @@ export default function ListicleCard({ cottage, rank = 1, priority = false }) {
                   <img
                     src="/images/Expedia_Logo.svg"
                     alt="Expedia"
-                    className="h-4 w-auto brightness-0 invert"
+                    className="h-5 w-auto brightness-0 invert"
                   />
                 </>
               ) : (
