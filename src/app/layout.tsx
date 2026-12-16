@@ -106,6 +106,9 @@ export default async function RootLayout({
         <OrganizationSchema />
         <WebSiteSchema />
 
+        {/* Google AdSense */}
+        <meta name="google-adsense-account" content="ca-pub-6055062214366488" />
+
         {/* Impact affiliate */}
         <meta name='impact-site-verification' content='b04bfb7c-923c-4ea7-b8a0-81fc38e34365' />
 
