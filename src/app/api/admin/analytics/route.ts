@@ -14,7 +14,8 @@ type VercelFetchResult = {
 
 /**
  * GET /api/admin/analytics?days=7|14|30 — Vercel Web Analytics traffic
- * for the admin dashboard (current window vs previous window).
+ * for the admin dashboard (current window vs previous window), plus daily
+ * timeseries, top pages, and top referrers.
  * Requires:
  *   VERCEL_TOKEN (or VERCEL_ANALYTICS_TOKEN)
  *   VERCEL_PROJECT_ID (prj_...)
@@ -42,13 +43,15 @@ export async function GET(request: NextRequest) {
   }
 
   const rawDays = Number(request.nextUrl.searchParams.get('days'));
-  const days = ALLOWED_DAYS.has(rawDays) ? rawDays : 30;
+  const days = ALLOWED_DAYS.has(rawDays) ? rawDays : 7;
 
   const now = new Date();
-  const curUntil = now.toISOString();
-  const curSince = new Date(now.getTime() - days * DAY_MS).toISOString();
-  const prevSince = new Date(now.getTime() - 2 * days * DAY_MS).toISOString();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  // Use tomorrow's UTC midnight as exclusive `until` so today's traffic is included.
+  const curUntil = new Date(todayUtc + DAY_MS).toISOString();
+  const curSince = new Date(todayUtc - (days - 1) * DAY_MS).toISOString();
   const prevUntil = curSince;
+  const prevSince = new Date(todayUtc - (2 * days - 1) * DAY_MS).toISOString();
 
   const fetchVercelAnalytics = async (
     path: string,
@@ -77,18 +80,32 @@ export async function GET(request: NextRequest) {
     return { ok: true, status: res.status, json, errorText: '' };
   };
 
+  const emptyResult: VercelFetchResult = { ok: false, status: 0, json: null, errorText: '' };
+
   try {
-    const [curRes, prevRes, countryRes] = await Promise.all([
+    const [curRes, prevRes, dailyRes, pagesRes, referrersRes] = await Promise.all([
       fetchVercelAnalytics('visits/count', { since: curSince, until: curUntil }),
       fetchVercelAnalytics('visits/count', { since: prevSince, until: prevUntil }).catch(
-        () => ({ ok: false, status: 0, json: null, errorText: '' }),
+        () => emptyResult,
       ),
       fetchVercelAnalytics('visits/aggregate', {
         since: curSince,
         until: curUntil,
-        by: 'country',
-        limit: '1',
-      }).catch(() => ({ ok: false, status: 0, json: null, errorText: '' })),
+        by: 'day',
+        limit: String(days + 2),
+      }).catch(() => emptyResult),
+      fetchVercelAnalytics('visits/aggregate', {
+        since: curSince,
+        until: curUntil,
+        by: 'requestPath',
+        limit: '8',
+      }).catch(() => emptyResult),
+      fetchVercelAnalytics('visits/aggregate', {
+        since: curSince,
+        until: curUntil,
+        by: 'referrerHostname',
+        limit: '8',
+      }).catch(() => emptyResult),
     ]);
 
     if (!curRes.ok) {
@@ -127,42 +144,69 @@ export async function GET(request: NextRequest) {
     const cur = readCounts(curRes.json);
     const prev = prevRes.ok ? readCounts(prevRes.json) : null;
 
-    const topRow =
-      countryRes.ok && Array.isArray(countryRes.json?.data)
-        ? countryRes.json.data[0]
-        : null;
-    const topCountryCode =
-      typeof topRow?.country === 'string' && topRow.country.trim().length > 0
-        ? topRow.country.trim()
-        : null;
-    const topCountryVisitors = Number(topRow?.visitors ?? 0) || 0;
-    const topCountryShare =
-      topCountryCode && cur.visitors > 0
-        ? Math.round((topCountryVisitors / cur.visitors) * 100)
-        : null;
+    const todayIso = new Date(todayUtc).toISOString().slice(0, 10);
+    const timeseries =
+      dailyRes.ok && Array.isArray(dailyRes.json?.data)
+        ? dailyRes.json.data
+            .filter((row: any) => typeof row?.timestamp === 'string' && row.timestamp.length >= 10)
+            .map((row: any) => ({
+              date: String(row.timestamp).slice(0, 10),
+              visitors: Number(row?.visitors ?? 0) || 0,
+              pageViews: Number(row?.pageviews ?? 0) || 0,
+            }))
+            .filter((row: { date: string }) => row.date <= todayIso)
+            .sort((a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date))
+        : [];
+
+    const pages =
+      pagesRes.ok && Array.isArray(pagesRes.json?.data)
+        ? pagesRes.json.data
+            .filter(
+              (row: any) =>
+                typeof row?.requestPath === 'string' && row.requestPath.trim().length > 0,
+            )
+            .map((row: any) => ({
+              path: String(row.requestPath),
+              visitors: Number(row?.visitors ?? 0) || 0,
+              pageViews: Number(row?.pageviews ?? 0) || 0,
+            }))
+        : [];
+
+    const referrers =
+      referrersRes.ok && Array.isArray(referrersRes.json?.data)
+        ? referrersRes.json.data
+            .filter(
+              (row: any) =>
+                typeof row?.referrerHostname === 'string' &&
+                row.referrerHostname.trim().length > 0,
+            )
+            .map((row: any) => ({
+              referrer: row.referrerHostname.trim(),
+              visitors: Number(row?.visitors ?? 0) || 0,
+              pageViews: Number(row?.pageviews ?? 0) || 0,
+            }))
+        : [];
 
     return NextResponse.json({
       provider: 'vercel',
       days,
-      pageViews: {
-        value: Math.round(cur.pageViews),
-        change: prev ? pct(cur.pageViews, prev.pageViews) : null,
-      },
       visitors: {
         value: Math.round(cur.visitors),
         change: prev ? pct(cur.visitors, prev.visitors) : null,
+      },
+      pageViews: {
+        value: Math.round(cur.pageViews),
+        change: prev ? pct(cur.pageViews, prev.pageViews) : null,
       },
       viewsPerVisitor: {
         value: cur.viewsPerVisitor,
         change: prev ? pct(cur.viewsPerVisitor, prev.viewsPerVisitor) : null,
       },
-      topCountry: topCountryCode
-        ? {
-            code: topCountryCode,
-            visitors: topCountryVisitors,
-            share: topCountryShare,
-          }
-        : null,
+      // Vercel's public /v1/query/web-analytics REST API does not expose bounceRate.
+      bounceRate: null,
+      timeseries,
+      pages,
+      referrers,
       hasComparison: prev !== null,
       period: prev ? `${days}d vs previous ${days}d` : `Last ${days}d`,
       generatedAt: now.toISOString(),
