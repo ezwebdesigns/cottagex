@@ -30,7 +30,6 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.0",
     "drizzle-orm": "^0.45.2",
-    "google-auth-library": "^11.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.16.0",
     "negotiator": "^1.0.0",

@@ -1,106 +1,171 @@
-import { NextResponse } from 'next/server';
-import { JWT } from 'google-auth-library';
+import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/api-auth';
 
+const VERCEL_ANALYTICS_BASE = 'https://api.vercel.com/v1/query/web-analytics';
+const ALLOWED_DAYS = new Set([7, 14, 30]);
+const DAY_MS = 86_400_000;
+
+type VercelFetchResult = {
+  ok: boolean;
+  status: number;
+  json: any;
+  errorText: string;
+};
+
 /**
- * GET /api/admin/analytics — GA4 traffic for the admin dashboard (30 days
- * vs previous 30 days). Requires:
- *   GA_PROPERTY_ID, GA_CLIENT_EMAIL (the SERVICE ACCOUNT email),
- *   GA_PRIVATE_KEY (\\n-escaped, set by the operator — never committed).
- * The service account must be added as Viewer on the GA4 property, or the
- * API returns 403 (surfaced as a clear message, not a crash).
+ * GET /api/admin/analytics?days=7|14|30 — Vercel Web Analytics traffic
+ * for the admin dashboard (current window vs previous window).
+ * Requires:
+ *   VERCEL_TOKEN (or VERCEL_ANALYTICS_TOKEN)
+ *   VERCEL_PROJECT_ID (prj_...)
+ * Optional (required for Team projects):
+ *   VERCEL_TEAM_ID (team_...)
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   const unauthorized = await requireAuth();
   if (unauthorized) return unauthorized;
 
-  const propertyId = process.env.GA_PROPERTY_ID;
-  const clientEmail = process.env.GA_CLIENT_EMAIL;
-  const privateKey = process.env.GA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  const token = process.env.VERCEL_ANALYTICS_TOKEN || process.env.VERCEL_TOKEN;
+  const projectId = process.env.VERCEL_PROJECT_ID;
+  const teamId = process.env.VERCEL_TEAM_ID;
+
   const missing = [
-    !propertyId && 'GA_PROPERTY_ID',
-    !clientEmail && 'GA_CLIENT_EMAIL',
-    !privateKey && 'GA_PRIVATE_KEY',
+    !token && 'VERCEL_TOKEN',
+    !projectId && 'VERCEL_PROJECT_ID',
   ].filter(Boolean);
+
   if (missing.length) {
     return NextResponse.json(
-      { error: `Analytics not configured (missing: ${missing.join(', ')})` },
+      { error: `Vercel Analytics API not configured (missing: ${missing.join(', ')})` },
       { status: 503 },
     );
   }
-  if (!clientEmail!.includes('gserviceaccount.com')) {
-    return NextResponse.json(
-      { error: 'GA_CLIENT_EMAIL must be the service-account email (…@….iam.gserviceaccount.com)' },
-      { status: 503 },
-    );
-  }
+
+  const rawDays = Number(request.nextUrl.searchParams.get('days'));
+  const days = ALLOWED_DAYS.has(rawDays) ? rawDays : 30;
+
+  const now = new Date();
+  const curUntil = now.toISOString();
+  const curSince = new Date(now.getTime() - days * DAY_MS).toISOString();
+  const prevSince = new Date(now.getTime() - 2 * days * DAY_MS).toISOString();
+  const prevUntil = curSince;
+
+  const fetchVercelAnalytics = async (
+    path: string,
+    params: Record<string, string>,
+  ): Promise<VercelFetchResult> => {
+    const url = new URL(`${VERCEL_ANALYTICS_BASE}/${path}`);
+    url.searchParams.set('projectId', projectId!);
+    url.searchParams.set('filter', "environment eq 'production'");
+    if (teamId) url.searchParams.set('teamId', teamId);
+    for (const [k, v] of Object.entries(params)) {
+      url.searchParams.set(k, v);
+    }
+
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      return { ok: false, status: res.status, json: null, errorText };
+    }
+
+    const json = await res.json();
+    return { ok: true, status: res.status, json, errorText: '' };
+  };
 
   try {
-    const jwt = new JWT({
-      email: clientEmail,
-      key: privateKey,
-      scopes: ['https://www.googleapis.com/auth/analytics.readonly'],
-    });
-    const { token } = await jwt.getAccessToken();
-    if (!token) throw new Error('Could not obtain Google access token');
+    const [curRes, prevRes, countryRes] = await Promise.all([
+      fetchVercelAnalytics('visits/count', { since: curSince, until: curUntil }),
+      fetchVercelAnalytics('visits/count', { since: prevSince, until: prevUntil }).catch(
+        () => ({ ok: false, status: 0, json: null, errorText: '' }),
+      ),
+      fetchVercelAnalytics('visits/aggregate', {
+        since: curSince,
+        until: curUntil,
+        by: 'country',
+        limit: '1',
+      }).catch(() => ({ ok: false, status: 0, json: null, errorText: '' })),
+    ]);
 
-    const res = await fetch(
-      `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dateRanges: [
-            { startDate: '30daysAgo', endDate: 'today' },
-            { startDate: '60daysAgo', endDate: '30daysAgo' },
-          ],
-          metrics: [
-            { name: 'screenPageViews' },
-            { name: 'activeUsers' },
-            { name: 'sessions' },
-            { name: 'bounceRate' },
-          ],
-        }),
-      },
-    );
-    if (!res.ok) {
-      const text = await res.text();
-      let detail = text.slice(0, 300);
+    if (!curRes.ok) {
+      if (curRes.status === 401) {
+        throw new Error('Invalid or expired VERCEL_TOKEN');
+      }
+      if (curRes.status === 403) {
+        throw new Error(
+          'Vercel API access denied (403): check token scope, VERCEL_PROJECT_ID, and VERCEL_TEAM_ID',
+        );
+      }
+      if (curRes.status === 404) {
+        throw new Error('Vercel project not found: verify VERCEL_PROJECT_ID');
+      }
+      let detail = curRes.errorText.slice(0, 300);
       try {
-        const j = JSON.parse(text);
-        const msg = j?.error?.message;
+        const j = JSON.parse(curRes.errorText);
+        const msg = j?.error?.message || j?.message;
         if (typeof msg === 'string' && msg.length) detail = msg.slice(0, 300);
       } catch {}
-      if (res.status === 403 && /SERVICE_DISABLED|has not been used/i.test(text)) {
-        throw new Error(
-          'Google Analytics Data API is DISABLED on the GCP project. Enable it in Google Cloud Console → APIs & Services → "Google Analytics Data API", wait a few minutes, then retry.',
-        );
-      }
-      if (res.status === 403) {
-        throw new Error(
-          'GA4 access denied (403): add this service account as Viewer in GA Admin → Property Access Management.',
-        );
-      }
-      throw new Error(`GA Data API HTTP ${res.status}: ${detail}`);
+      throw new Error(`Vercel Analytics API HTTP ${curRes.status}: ${detail}`);
     }
-    const data = await res.json();
-    const [cur, prev] = data.rows || [];
-    const num = (row: any, i: number) => parseFloat(row?.metricValues?.[i]?.value ?? '0') || 0;
+
+    const readCounts = (json: any) => {
+      const d = json?.data ?? json;
+      const pageViews = Number(d?.pageviews ?? 0) || 0;
+      const visitors = Number(d?.visitors ?? 0) || 0;
+      const viewsPerVisitor =
+        visitors > 0 ? Math.round((pageViews / visitors) * 10) / 10 : 0;
+      return { pageViews, visitors, viewsPerVisitor };
+    };
+
     const pct = (c: number, p: number) =>
       p === 0 ? null : Math.round(((c - p) / p) * 1000) / 10;
 
-    const pageViews = num(cur, 0);
-    const visitors = num(cur, 1);
-    const sessions = num(cur, 2);
-    const bounceRate = num(cur, 3);
+    const cur = readCounts(curRes.json);
+    const prev = prevRes.ok ? readCounts(prevRes.json) : null;
+
+    const topRow =
+      countryRes.ok && Array.isArray(countryRes.json?.data)
+        ? countryRes.json.data[0]
+        : null;
+    const topCountryCode =
+      typeof topRow?.country === 'string' && topRow.country.trim().length > 0
+        ? topRow.country.trim()
+        : null;
+    const topCountryVisitors = Number(topRow?.visitors ?? 0) || 0;
+    const topCountryShare =
+      topCountryCode && cur.visitors > 0
+        ? Math.round((topCountryVisitors / cur.visitors) * 100)
+        : null;
 
     return NextResponse.json({
-      pageViews: { value: Math.round(pageViews), change: pct(pageViews, num(prev, 0)) },
-      visitors: { value: Math.round(visitors), change: pct(visitors, num(prev, 1)) },
-      sessions: { value: Math.round(sessions), change: pct(sessions, num(prev, 2)) },
-      bounceRate: { value: Math.round(bounceRate * 10) / 10, change: pct(bounceRate, num(prev, 3)) },
-      period: '30d vs previous 30d',
-      generatedAt: new Date().toISOString(),
+      provider: 'vercel',
+      days,
+      pageViews: {
+        value: Math.round(cur.pageViews),
+        change: prev ? pct(cur.pageViews, prev.pageViews) : null,
+      },
+      visitors: {
+        value: Math.round(cur.visitors),
+        change: prev ? pct(cur.visitors, prev.visitors) : null,
+      },
+      viewsPerVisitor: {
+        value: cur.viewsPerVisitor,
+        change: prev ? pct(cur.viewsPerVisitor, prev.viewsPerVisitor) : null,
+      },
+      topCountry: topCountryCode
+        ? {
+            code: topCountryCode,
+            visitors: topCountryVisitors,
+            share: topCountryShare,
+          }
+        : null,
+      hasComparison: prev !== null,
+      period: prev ? `${days}d vs previous ${days}d` : `Last ${days}d`,
+      generatedAt: now.toISOString(),
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Unknown error';

@@ -4,17 +4,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
-  Home, FileText, MapPin, Mail, Eye, Users, Activity, TrendingDown,
+  Home, FileText, MapPin, Mail, Eye, Users, Activity, Globe,
   RefreshCw, Plus, ArrowUpRight, Layers,
 } from 'lucide-react';
 
 type StatItem = { key: string; value: number; total?: number; change: number | null };
 type Analytics = {
+  provider?: string;
+  days: number;
   pageViews: { value: number; change: number | null };
   visitors: { value: number; change: number | null };
-  sessions: { value: number; change: number | null };
-  bounceRate: { value: number; change: number | null };
+  viewsPerVisitor: { value: number; change: number | null };
+  topCountry: { code: string; visitors: number; share: number | null } | null;
+  hasComparison?: boolean;
 };
+
+const DAY_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
 
 const SPARK_PATHS = {
   cottages: 'M2 22 C10 20 18 24 28 14 C38 4 48 24 58 18 C68 12 78 16 86 8',
@@ -75,7 +80,7 @@ function MiniSpark({ path, color }: { path: string; color: string }) {
 function ChangeBadge({ change, invert, suffix }: { change: number | null; invert?: boolean; suffix?: string }) {
   if (change == null) return null;
   const good = invert ? change <= 0 : change >= 0;
-  const formatted = `${change > 0 ? `+${change}` : change}${suffix ?? (Number.isInteger(change) ? '' : '%')}`;
+  const formatted = `${change > 0 ? `+${change}` : change}${suffix ?? ''}`;
   return (
     <span
       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
@@ -146,12 +151,52 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<StatItem[] | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [redisOps, setRedisOps] = useState<number | null>(null);
+  const [days, setDays] = useState<7 | 14 | 30>(30);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [analyticsError, setAnalyticsError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadDashboardData = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/admin/stats')
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Failed to load stats');
+        if (cancelled) return;
+        setStats(j.stats);
+        setStatsError(null);
+        if (typeof j.redisOpsMonth === 'number') setRedisOps(j.redisOpsMonth);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setStatsError(e instanceof Error ? e.message : 'Failed to load stats');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/admin/analytics?days=${days}`)
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Analytics unavailable');
+        if (cancelled) return;
+        setAnalytics(j);
+        setAnalyticsError(null);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setAnalyticsError(e instanceof Error ? e.message : 'Analytics unavailable');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
     setStatsError(null);
     setAnalyticsError(null);
 
@@ -164,7 +209,7 @@ export default function AdminDashboardPage() {
           if (typeof j.redisOpsMonth === 'number') setRedisOps(j.redisOpsMonth);
         })
         .catch((e) => setStatsError(e instanceof Error ? e.message : 'Failed to load stats')),
-      fetch('/api/admin/analytics')
+      fetch(`/api/admin/analytics?days=${days}`)
         .then(async (r) => {
           const j = await r.json();
           if (!r.ok) throw new Error(j.error || 'Analytics unavailable');
@@ -173,21 +218,44 @@ export default function AdminDashboardPage() {
         .catch((e) => setAnalyticsError(e instanceof Error ? e.message : 'Analytics unavailable')),
     ]);
 
-    if (isRefresh) setRefreshing(false);
-  }, []);
-
-  useEffect(() => {
-    loadDashboardData();
-  }, [loadDashboardData]);
+    setRefreshing(false);
+  }, [days]);
 
   const firstName = session?.user?.name?.trim().split(/\s+/)[0] || '';
 
   const activity = analytics
     ? [
-        { label: 'Page Views', value: analytics.pageViews.value.toLocaleString(), change: analytics.pageViews.change, icon: Eye, invert: false },
-        { label: 'Visitors', value: analytics.visitors.value.toLocaleString(), change: analytics.visitors.change, icon: Users, invert: false },
-        { label: 'Sessions', value: analytics.sessions.value.toLocaleString(), change: analytics.sessions.change, icon: Activity, invert: false },
-        { label: 'Bounce Rate', value: `${analytics.bounceRate.value}%`, change: analytics.bounceRate.change, icon: TrendingDown, invert: true },
+        {
+          label: 'Page Views',
+          value: analytics.pageViews.value.toLocaleString(),
+          change: analytics.pageViews.change,
+          badgeText: null as string | null,
+          icon: Eye,
+        },
+        {
+          label: 'Visitors',
+          value: analytics.visitors.value.toLocaleString(),
+          change: analytics.visitors.change,
+          badgeText: null as string | null,
+          icon: Users,
+        },
+        {
+          label: 'Views / Visitor',
+          value: analytics.viewsPerVisitor.value.toFixed(1),
+          change: analytics.viewsPerVisitor.change,
+          badgeText: null as string | null,
+          icon: Activity,
+        },
+        {
+          label: 'Top Country',
+          value: analytics.topCountry ? analytics.topCountry.code : '—',
+          change: null as number | null,
+          badgeText:
+            analytics.topCountry && analytics.topCountry.share != null
+              ? `${analytics.topCountry.share}%`
+              : null,
+          icon: Globe,
+        },
       ]
     : [];
 
@@ -252,7 +320,7 @@ export default function AdminDashboardPage() {
             </button>
             <button
               type="button"
-              onClick={() => loadDashboardData(true)}
+              onClick={handleRefresh}
               disabled={refreshing}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#0f51ec] hover:bg-[#003cba] text-white px-4 py-2 text-xs font-medium shadow-sm transition disabled:opacity-60"
             >
@@ -315,17 +383,40 @@ export default function AdminDashboardPage() {
               <div>
                 <h2 className="text-[16px] font-semibold text-[#191e3b]">Traffic &amp; Performance</h2>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Google Analytics 4 &middot; Last 30 days vs previous 30 days
+                  Vercel Web Analytics &middot; Last {days} days
+                  {analytics && analytics.hasComparison === false ? '' : ` vs previous ${days} days`}
                 </p>
               </div>
-              <span className="rounded-full bg-[#f3f2ff] text-[#003cba] px-3 py-1 text-[11px] font-semibold">
-                30 Days
-              </span>
+              <div className="inline-flex items-center gap-0.5 rounded-full bg-[#f3f2ff] p-0.5">
+                {DAY_OPTIONS.map((d) => {
+                  const active = d === days;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => {
+                        if (d !== days) {
+                          setAnalyticsError(null);
+                          setAnalytics(null);
+                          setDays(d);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-[#0f51ec] text-white shadow-2xs'
+                          : 'text-[#003cba] hover:bg-white/70'
+                      }`}
+                    >
+                      {d}d
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {analyticsError ? (
               <div className="mt-5 rounded-[18px] bg-[#f7f9ff] border border-slate-100 p-4 text-xs text-slate-500">
-                Analytics unavailable: {analyticsError}. Check GA setup to enable traffic stats.
+                Analytics unavailable: {analyticsError}. Add VERCEL_TOKEN and VERCEL_PROJECT_ID in your Vercel environment variables to enable traffic stats.
               </div>
             ) : !analytics ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 animate-pulse">
@@ -350,7 +441,13 @@ export default function AdminDashboardPage() {
                         <div className="w-8 h-8 rounded-full bg-white shadow-2xs border border-slate-100 flex items-center justify-center text-[#003cba]">
                           <Icon className="w-4 h-4" />
                         </div>
-                        <ChangeBadge change={item.change} invert={item.invert} />
+                        {item.badgeText ? (
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#191e3b] border border-slate-200/70">
+                            {item.badgeText}
+                          </span>
+                        ) : (
+                          <ChangeBadge change={item.change} suffix="%" />
+                        )}
                       </div>
                       <div>
                         <p className="text-lg font-semibold text-[#191e3b] tabular-nums">{item.value}</p>

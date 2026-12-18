@@ -8,11 +8,30 @@ export const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN!,
 });
 
+function usageKey(): string {
+  const d = new Date();
+  return `usage:redis:ops:${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function trackOps(count: number): void {
+  if (count <= 0) return;
+  const key = usageKey();
+  const delta = count + 1; // include this incrby op itself
+  redis
+    .incrby(key, delta)
+    .then((val) => {
+      if (val === delta) {
+        return redis.expire(key, 90 * 24 * 3600);
+      }
+    })
+    .catch(() => {});
+}
+
 export async function getUsageThisMonth(): Promise<number> {
-  const key = `usage:redis:ops:${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, '0')}`;
   try {
-    const v = await redis.get<number>(key);
-    return typeof v === 'number' ? v : 0;
+    const v = await redis.get<number>(usageKey());
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
   } catch {
     return 0;
   }
@@ -32,7 +51,10 @@ export async function getCached<T>(
   const prefixedKey = `${PROJECT_PREFIX}:${key}`;
   try {
     const cached = await redis.get<T>(prefixedKey);
-    if (cached != null) return cached;
+    if (cached != null) {
+      trackOps(1);
+      return cached;
+    }
   } catch {
     // Fail-open : une panne Redis ne doit pas casser le rendu.
   }
@@ -47,6 +69,7 @@ export async function getCached<T>(
   } catch {
     // Fail-open : l'écriture ne doit pas casser la page.
   }
+  trackOps(2);
   return fresh;
 }
 
@@ -55,6 +78,7 @@ export async function invalidateCache(pattern: string): Promise<void> {
   if (keys.length > 0) {
     await redis.del(...keys);
   }
+  trackOps(keys.length > 0 ? 2 : 1);
 }
 
 export async function invalidateAll(): Promise<void> {
@@ -62,6 +86,7 @@ export async function invalidateAll(): Promise<void> {
   if (keys.length > 0) {
     await redis.del(...keys);
   }
+  trackOps(keys.length > 0 ? 2 : 1);
 }
 
 // API d'invalidation existante — conservée pour compatibilité.

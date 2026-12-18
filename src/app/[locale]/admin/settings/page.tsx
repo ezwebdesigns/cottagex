@@ -657,12 +657,11 @@ export default function AdminSettingsPage() {
       )}
 
       {activeTab === 'seo' && (
-        <AdminCard title="SEO" subtitle="Default metadata and analytics identifiers">
+        <AdminCard title="SEO" subtitle="Default metadata and social sharing defaults">
           <div className="space-y-4">
             <Field label="Default Title" value={seo?.defaultTitle ?? ''} onChange={(v) => setSeo({ ...seo, defaultTitle: v })} />
             <Field label="Default Description" value={seo?.defaultDescription ?? ''} onChange={(v) => setSeo({ ...seo, defaultDescription: v })} textarea />
             <ImageUploader label="OG Image" value={seo?.ogImage ?? ''} onChange={(v) => setSeo({ ...seo, ogImage: v })} />
-            <Field label="Google Analytics ID" value={seo?.googleAnalyticsId ?? ''} onChange={(v) => setSeo({ ...seo, googleAnalyticsId: v })} />
           </div>
           <SaveButton onClick={() => saveSection('seo', seo)} saving={saving} />
         </AdminCard>

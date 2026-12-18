@@ -25,16 +25,25 @@ export async function GET() {
                COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS new7
         FROM articles WHERE is_published = true AND locale = 'en'`),
       // Canonical province destination pages (cottage-country/*) that
-      // actually have available cottages.
+      // actually have available cottages. Match Title Case / uppercase values
+      // as well as slugs and French/full variants.
       db.execute(sql`
         SELECT COUNT(*)::int AS total FROM (VALUES
-          ('ontario'), ('quebec'), ('alberta'), ('british-columbia'),
-          ('nova-scotia'), ('new-brunswick'), ('manitoba'),
-          ('saskatchewan'), ('pei'), ('newfoundland')
-        ) AS p(slug)
+          ('ontario', ARRAY['ontario']),
+          ('quebec', ARRAY['quebec', 'québec']),
+          ('alberta', ARRAY['alberta']),
+          ('british-columbia', ARRAY['british-columbia', 'british columbia']),
+          ('nova-scotia', ARRAY['nova-scotia', 'nova scotia']),
+          ('new-brunswick', ARRAY['new-brunswick', 'new brunswick']),
+          ('manitoba', ARRAY['manitoba']),
+          ('saskatchewan', ARRAY['saskatchewan']),
+          ('pei', ARRAY['pei', 'prince-edward-island', 'prince edward island']),
+          ('newfoundland', ARRAY['newfoundland', 'newfoundland-and-labrador', 'newfoundland and labrador'])
+        ) AS p(slug, aliases)
         WHERE EXISTS (
           SELECT 1 FROM affiliatecottages c
-          WHERE c.available = true AND c.province = p.slug
+          WHERE c.available = true
+            AND LOWER(TRIM(c.province)) = ANY(p.aliases)
         )`),
       db.execute(sql`
         SELECT COUNT(*)::int AS total,

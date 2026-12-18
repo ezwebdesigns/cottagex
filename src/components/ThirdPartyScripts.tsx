@@ -6,17 +6,6 @@ export function ThirdPartyScripts() {
   return (
     <>
       <Script
-        strategy="afterInteractive"
-        src="https://www.googletagmanager.com/gtag/js?id=G-1L93C8YHQX"
-      />
-      <Script
-        id="ga4-init"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','G-1L93C8YHQX');`
-        }}
-      />
-      <Script
         id="performance-horizon"
         strategy="afterInteractive"
         dangerouslySetInnerHTML={{
