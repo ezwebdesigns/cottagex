@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS articles (
   content TEXT DEFAULT '',
   excerpt TEXT,
   category VARCHAR(100),
-  author VARCHAR(255) DEFAULT 'Editorial Team',
+  author VARCHAR(255) DEFAULT 'Mitch D. - Content Manager',
   featured_image TEXT,
   image_alt VARCHAR(255),
   seo_title VARCHAR(255),

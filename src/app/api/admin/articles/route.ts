@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       content: body.content || '',
       excerpt: body.excerpt,
       category: body.category,
-      author: body.author || 'Editorial Team',
+      author: body.author || 'Mitch D. - Content Manager',
       featuredImage: body.featuredImage,
       imageAlt: body.imageAlt,
       seoTitle: body.seoTitle,

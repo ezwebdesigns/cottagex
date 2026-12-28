@@ -66,7 +66,7 @@ export const articles = pgTable('articles', {
   content: text('content').default(''),
   excerpt: text('excerpt'),
   category: varchar('category', { length: 100 }),
-  author: varchar('author', { length: 255 }).default('Editorial Team'),
+  author: varchar('author', { length: 255 }).default('Mitch D. - Content Manager'),
   featuredImage: text('featured_image'),
   imageAlt: varchar('image_alt', { length: 255 }),
   seoTitle: varchar('seo_title', { length: 255 }),

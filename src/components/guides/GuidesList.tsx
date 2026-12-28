@@ -25,7 +25,7 @@ type GuidesListProps = {
   totalPages: number;
 };
 
-const AVATAR_BASE = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100&h=100';
+const AVATAR_BASE = '/images/mitch-d.jpg';
 
 export default function GuidesList({ locale, articles, page, totalPages }: GuidesListProps) {
   const router = useRouter();

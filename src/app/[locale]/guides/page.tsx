@@ -59,7 +59,7 @@ export default async function GuidesPage({ params, searchParams }: Props) {
       readTime: `${Math.max(1, Math.ceil((a.content || '').trim().split(/\s+/).filter(Boolean).length / 200))} ${locale === 'fr' ? 'min de lecture' : 'min read'}`,
       category: a.category || 'Articles',
       image: a.featuredImage || '',
-      author: a.author || (locale === 'fr' ? 'Équipe éditoriale' : 'Editorial Team'),
+      author: !a.author || /editorial team|équipe éditoriale/i.test(a.author) ? 'Mitch D. - Content Manager' : a.author,
     })),
   ];
 

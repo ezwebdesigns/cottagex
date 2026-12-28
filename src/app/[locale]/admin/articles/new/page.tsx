@@ -29,7 +29,7 @@ export default function NewArticlePage() {
   const [content, setContent] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [category, setCategory] = useState('News');
-  const [author, setAuthor] = useState('Editorial Team');
+  const [author, setAuthor] = useState('Mitch D. - Content Manager');
   const [articleType, setArticleType] = useState<'standard' | 'listicle'>('standard');
   const [featuredImage, setFeaturedImage] = useState('');
   const [imageAlt, setImageAlt] = useState('');

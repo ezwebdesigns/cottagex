@@ -73,8 +73,16 @@ export function ArticleSchema({ title, description, image, date, dateModified, u
   // A named human author becomes a Person. Generic brand/team labels
   // stay an Organization (a "Person: Editorial Team" would be misleading).
   const isGeneric = !author || author === 'Chalet Express' || /editorial team|équipe éditoriale/i.test(author);
+  const [personName, ...roleParts] = !isGeneric ? author.split(/\s+[-–—]\s+/) : [];
+  const jobTitle = roleParts.join(' - ').trim();
+  const trimmedName = personName ? personName.trim() : '';
   const authorNode = !isGeneric
-    ? { '@type': 'Person', name: author }
+    ? {
+        '@type': 'Person',
+        name: trimmedName,
+        ...(jobTitle ? { jobTitle } : {}),
+        ...(trimmedName === 'Mitch D.' ? { image: `${SITE_URL}/images/mitch-d.jpg` } : {}),
+      }
     : { '@type': 'Organization', name: 'Chalet Express', url: SITE_URL };
 
   const safeIso = (d?: string) => {

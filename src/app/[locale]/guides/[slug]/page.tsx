@@ -135,7 +135,7 @@ async function fetchArticle(slug: string, locale: string, preview = false) {
       category: dbArticle.category || "Articles",
       image: dbArticle.featuredImage || "/placeholder.jpg",
       imageAlt: dbArticle.imageAlt || undefined,
-      author: dbArticle.author || "Editorial Team",
+      author: !dbArticle.author || /editorial team|équipe éditoriale/i.test(dbArticle.author) ? "Mitch D. - Content Manager" : dbArticle.author,
       seoTitle: dbArticle.seoTitle || undefined,
       metaDescription: dbArticle.metaDescription || undefined,
       faq: (dbArticle.faq as { question: string; answer: string }[]) || [],

@@ -13,7 +13,7 @@ import { qualifyExternalLinks } from '@/lib/qualify-links';
 import { getCottagesForShortcode, parseSplitShortcode } from '@/lib/shortcode-cottages';
 
 const shortcodeRegex = /\[([a-z0-9-]+),\s*([a-z0-9-]+)(?:,\s*([a-z0-9-]+))?(?:,\s*(\d+))?(?:,\s*(cards|grid|list))?\]/;
-const EDITORIAL_AVATAR = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=100&h=100';
+const AUTHOR_AVATAR = '/images/mitch-d.jpg';
 
 function renderParagraph(text: string, key: number, cottagesMap?: Map<string, any[]>) {
   if (!shortcodeRegex.test(text)) {
@@ -82,8 +82,8 @@ type ArticleStandardProps = {
 export default function ArticleStandard({ locale, article, isHtml, toc, enhancedContent, recentArticles, cottagesMap, pathname }: ArticleStandardProps) {
   const contentHtml = qualifyExternalLinks(enhancedContent || article.content);
   const isFr = locale === 'fr';
-  const defaultAuthor = isFr ? 'Équipe éditoriale Chalet Express' : 'Chalet Express Editorial Team';
-  const displayAuthor = !article.author || /editorial team/i.test(article.author) ? defaultAuthor : article.author;
+  const defaultAuthor = 'Mitch D. - Content Manager';
+  const displayAuthor = !article.author || /editorial team|équipe éditoriale/i.test(article.author) ? defaultAuthor : article.author;
 
   return (
     <div className="animate-in fade-in duration-300 max-w-7xl mx-auto px-4 py-10 overflow-x-hidden min-w-0">
@@ -98,7 +98,7 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
         image={article.image}
         date={article.publishedIso || article.date}
         dateModified={article.updatedIso || article.dateModified}
-        author={article.author}
+        author={displayAuthor}
         url={`https://chaletexpress.com${pathname ?? `/${locale}/guides`}`}
         inLanguage={(article.actualLocale || locale) === 'fr' ? 'fr-CA' : 'en-CA'}
       />
@@ -118,7 +118,7 @@ export default function ArticleStandard({ locale, article, isHtml, toc, enhanced
         </h1>
         <div className="flex items-center gap-6 text-sm text-slate-500 border-y border-slate-100 py-4">
           <div className="flex items-center gap-2">
-            <img src={EDITORIAL_AVATAR} alt={displayAuthor} className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" />
+            <img src={AUTHOR_AVATAR} alt={displayAuthor} className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200" />
             <span className="font-medium text-slate-700">{displayAuthor}</span>
           </div>
           <div className="flex items-center gap-4 border-l border-slate-200 pl-6">
