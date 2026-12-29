@@ -22,12 +22,22 @@ type FooterSettings = {
   socials?: FooterSocial[];
 };
 
-export default function Footer() {
+export default function Footer({ initialFooter }: { initialFooter?: FooterSettings | null } = {}) {
   const t = useTranslations();
   const lang = useLocale();
-  const [footerSettings, setFooterSettings] = useState<FooterSettings | null>(null);
+  const [footerSettings, setFooterSettings] = useState<FooterSettings | null>(initialFooter ?? null);
 
   useEffect(() => {
+    if (initialFooter) setFooterSettings(initialFooter);
+  }, [initialFooter]);
+
+  useEffect(() => {
+    if (initialFooter) {
+      if (initialFooter.logo?.startsWith('lib:')) {
+        fetch(`/api/library/${initialFooter.logo.slice(4)}`).then(r => r.ok && r.json()).then(d => setFooterSettings({ ...initialFooter, logo: d?.url || '' })).catch(() => setFooterSettings(initialFooter));
+      }
+      return;
+    }
     fetch(`/api/admin/settings?section=footer&locale=${lang}`).then(r => r.json()).then(d => {
       const raw = d.data ?? null;
       if (raw?.logo?.startsWith('lib:')) {
@@ -36,7 +46,7 @@ export default function Footer() {
         setFooterSettings(raw);
       }
     }).catch(() => {});
-  }, [lang]);
+  }, [lang, initialFooter]);
 
   const interpolate = (href: string) => localizeHref(href?.replace(/\{locale\}/g, lang) ?? '#', lang);
 

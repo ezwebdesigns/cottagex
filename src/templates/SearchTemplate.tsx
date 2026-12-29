@@ -58,6 +58,26 @@ const PROVINCE_NAMES_FR: Record<string, string> = {
   newfoundland: 'Terre-Neuve-et-Labrador',
 };
 
+const CATEGORY_LABELS_FR: Record<string, string> = {
+  lakefront: "au bord d'un lac",
+  'hot-tub': 'avec spa',
+  family: 'familiaux',
+  luxury: 'de luxe',
+  'pet-friendly': 'acceptant les animaux',
+  mountain: 'en montagne',
+  romantic: 'romantiques',
+  'log-cabin': 'en bois rond',
+  countryside: 'à la campagne',
+  secluded: 'isolés',
+  beach: 'près de la plage',
+  resort: 'en centre de villégiature',
+  skiing: 'de ski',
+  pools: 'avec piscine',
+  hiking: 'de randonnée',
+  coastal: 'côtiers',
+  waterfront: "au bord de l'eau",
+};
+
 const DESTINATION_LABELS: Record<string, string> = {
   'mont-tremblant': 'Mont-Tremblant',
   'ste-adele': 'Ste-Adèle',
@@ -200,7 +220,36 @@ export default function SearchTemplate({
 
   const isProvincePage = segments.some(seg => PROVINCE_SLUGS.has(seg));
 
-  const heroTitle = (hero?.title as string) || (locName ? `${locName} Cottages` : 'Search Cottages');
+  const isFr = locale === 'fr';
+  const provinceSeg = segments.find(seg => PROVINCE_SLUGS.has(seg));
+  const locationSegs = segments.filter(seg => !CATEGORY_IDS.has(seg) && seg !== 'all' && seg !== 'canada');
+  const provinceLabelMap = isFr ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
+  const normalizedActiveProvince = activeProvince !== 'all' ? toSlugKey(activeProvince) : 'all';
+
+  let dynamicLocationLabel = 'Canada';
+  if (isProvincePage && activeCity !== 'all') {
+    dynamicLocationLabel = formatDestinationSlug(activeCity);
+  } else if (isProvincePage && provinceSeg) {
+    dynamicLocationLabel = provinceLabelMap[provinceSeg] || formatDestinationSlug(provinceSeg);
+  } else if (normalizedActiveProvince !== 'all') {
+    dynamicLocationLabel = provinceLabelMap[normalizedActiveProvince] || formatDestinationSlug(normalizedActiveProvince);
+  } else if (locationSegs.length > 0) {
+    dynamicLocationLabel = formatDestinationSlug(locationSegs.join('-'));
+  }
+
+  const heroTitle = activeCategory && locationSegs.length > 0
+    ? (isFr
+      ? `Chalets ${CATEGORY_LABELS_FR[activeCategory] || categoryLabel} — ${dynamicLocationLabel}`
+      : `${categoryLabel || fallbackName} Cottages in ${dynamicLocationLabel}`)
+    : activeCategory
+      ? (isFr
+        ? `Chalets ${CATEGORY_LABELS_FR[activeCategory] || categoryLabel} au Canada`
+        : `${categoryLabel || fallbackName} Cottages in Canada`)
+      : locationSegs.length > 0
+        ? (isFr
+          ? `Chalets à louer — ${dynamicLocationLabel}`
+          : `Cottages in ${dynamicLocationLabel}`)
+        : ((hero?.title as string) || (isFr ? 'Recherche de chalets au Canada' : 'Search Canadian Cottages'));
   const heroSubtitle = (hero?.subtitle as string) || '';
 
   const basePath = `/${locale}/search${slug ? `/${slug}` : ''}`;
@@ -277,13 +326,11 @@ export default function SearchTemplate({
   const endIdx = startIdx + resultCards.length;
   const pageButtons = buildPageList(safePage, totalPages);
 
-  const isFr = locale === 'fr';
   const facetProvinces = facets?.provinces ?? [];
   const facetCities = facets?.cities ?? [];
   const facetTotal = facets?.total ?? effectiveTotal;
   const priceCeil = facets?.priceCeil ?? 1000;
 
-  const normalizedActiveProvince = activeProvince !== 'all' ? toSlugKey(activeProvince) : 'all';
   const showProvinceDropdown = !isProvincePage && facetProvinces.length > 1;
   const showCityDropdown = isProvincePage && facetCities.length > 1;
 
@@ -294,21 +341,6 @@ export default function SearchTemplate({
     activeCity !== 'all';
 
   const searchPath = slug ? `/${locale}/search/${slug}` : `/${locale}/search`;
-
-  const provinceSeg = segments.find(seg => PROVINCE_SLUGS.has(seg));
-  const locationSegs = segments.filter(seg => !CATEGORY_IDS.has(seg) && seg !== 'all' && seg !== 'canada');
-  const provinceLabelMap = isFr ? PROVINCE_NAMES_FR : PROVINCE_NAMES;
-
-  let dynamicLocationLabel = 'Canada';
-  if (isProvincePage && activeCity !== 'all') {
-    dynamicLocationLabel = formatDestinationSlug(activeCity);
-  } else if (isProvincePage && provinceSeg) {
-    dynamicLocationLabel = provinceLabelMap[provinceSeg] || formatDestinationSlug(provinceSeg);
-  } else if (normalizedActiveProvince !== 'all') {
-    dynamicLocationLabel = provinceLabelMap[normalizedActiveProvince] || formatDestinationSlug(normalizedActiveProvince);
-  } else if (locationSegs.length > 0) {
-    dynamicLocationLabel = formatDestinationSlug(locationSegs.join('-'));
-  }
 
   const dynamicSubtitle = effectiveTotal === 0
     ? (isFr ? `0 chalet : ${dynamicLocationLabel}` : `0 cottages : ${dynamicLocationLabel}`)
@@ -355,7 +387,7 @@ export default function SearchTemplate({
     <div className="min-h-screen bg-white">
       <BreadcrumbSchema items={[
         { name: isFr ? 'Accueil' : 'Home', url: `/${locale}` },
-        { name: locName || (isFr ? 'Recherche' : 'Search'), url: searchPath },
+        { name: activeCategory || locationSegs.length > 0 ? heroTitle : (isFr ? 'Recherche' : 'Search'), url: searchPath },
       ]} />
 
       {(cottages || []).length > 0 && (

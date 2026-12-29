@@ -35,16 +35,30 @@ export default function StandardTemplate({ pageData }: StandardTemplateProps) {
         ]} />
         <div className="bg-white p-8 md:p-12 rounded-[2rem] border border-slate-100 shadow-sm">
           <div className="flex items-center gap-2 text-[#0f51ec] font-semibold text-sm mb-4">
-            <Info size={16} /> Last updated: {pageData.updatedDate || 'May 26, 2026'}
+            <Info size={16} /> {isFr ? 'Dernière mise à jour :' : 'Last updated:'} {pageData.updatedDate || (isFr ? '26 mai 2026' : 'May 26, 2026')}
           </div>
           <h1 className="text-3xl font-extrabold text-[#191e3b] mb-6">{pageData.title}</h1>
           <div className="space-y-6 text-slate-600 leading-relaxed text-sm md:text-base">
-            <h2 className="text-lg font-bold text-[#191e3b] mt-6">1. Platform Scope</h2>
-            <p>Chalet Express acts strictly as a directory aggregator and travel blog. We do not own, manage, or coordinate keys or check-ins for any advertised cottages. All booking transactions take place securely on third-party channels.</p>
-            <h2 className="text-lg font-bold text-[#191e3b] mt-6">2. Affiliate Partnership Disclosure</h2>
-            <p>Certain links on our platform contain tracking codes. If you purchase or finalize a cottage stay after clicking our buttons (e.g., &quot;Check Price&quot; or &quot;Check Availability&quot;), we may receive a small marketing commission from the platform partners.</p>
+            <h2 className="text-lg font-bold text-[#191e3b] mt-6">
+              {isFr ? '1. Portée de la plateforme' : '1. Platform Scope'}
+            </h2>
+            <p>
+              {isFr
+                ? "Chalet Express agit strictement en tant qu'annuaire agrégateur et blogue de voyage. Nous ne possédons, ne gérons et ne coordonnons aucune clé ni arrivée pour les chalets présentés. Toutes les réservations sont effectuées en toute sécurité sur des plateformes tierces."
+                : 'Chalet Express acts strictly as a directory aggregator and travel blog. We do not own, manage, or coordinate keys or check-ins for any advertised cottages. All booking transactions take place securely on third-party channels.'}
+            </p>
+            <h2 className="text-lg font-bold text-[#191e3b] mt-6">
+              {isFr ? "2. Divulgation des partenariats d'affiliation" : '2. Affiliate Partnership Disclosure'}
+            </h2>
+            <p>
+              {isFr
+                ? "Certains liens sur notre plateforme contiennent des codes de suivi. Si vous réservez un séjour après avoir cliqué sur nos boutons (par ex. « Vérifier le prix » ou « Vérifier les disponibilités »), nous pouvons recevoir une petite commission marketing de la part de nos plateformes partenaires."
+                : 'Certain links on our platform contain tracking codes. If you purchase or finalize a cottage stay after clicking our buttons (e.g., "Check Price" or "Check Availability"), we may receive a small marketing commission from the platform partners.'}
+            </p>
             <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl text-blue-900 font-medium text-sm">
-              This transaction occurs at absolutely zero extra cost to you. Cottage rates are completely identical whether booked directly or via our links.
+              {isFr
+                ? "Cette transaction s'effectue sans aucun frais supplémentaire pour vous. Les tarifs des chalets sont strictement identiques, que vous réserviez directement ou via nos liens."
+                : 'This transaction occurs at absolutely zero extra cost to you. Cottage rates are completely identical whether booked directly or via our links.'}
             </div>
           </div>
         </div>

@@ -29,6 +29,11 @@ export function WebSiteSchema() {
     '@type': 'WebSite',
     name: 'Chalet Express',
     url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/en/search/{search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   };
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
 }
@@ -39,6 +44,7 @@ export function BreadcrumbSchema({ items }: { items: Crumb[] }) {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    name: items.map((item) => item.name).join(' > '),
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,

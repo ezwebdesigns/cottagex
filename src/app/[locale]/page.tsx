@@ -15,6 +15,7 @@ import SmartLink from '@/components/cottagex/SmartLink';
 import type { Chalet } from '@/components/cottagex/PropertyCard';
 import { seoFor } from '@/lib/seo-meta';
 import { formatCottageLocation } from '@/lib/cottage-location';
+import { BreadcrumbSchema } from '@/components/seo/SchemaOrg';
 
 export const revalidate = 3600;
 export const dynamic = 'force-dynamic';
@@ -132,12 +133,23 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     link: item.link,
   }));
 
+  const heroTitle = locale === 'fr' && (!hero?.title || hero.title === 'Find Your Perfect Canadian Escape')
+    ? 'Trouvez votre chalet idéal au Canada'
+    : hero?.title;
+  const heroTag = locale === 'fr' && (!hero?.tag || hero.tag === 'Official VRBO Affiliate Search')
+    ? 'Recherche officielle affiliée VRBO'
+    : hero?.tag;
+  const heroDescription = locale === 'fr' && (!hero?.description || hero.description === 'Instantly query and secure verified premium lake houses and mountain lodges.')
+    ? 'Comparez et réservez des chalets au bord de l’eau et en montagne partout au Canada.'
+    : hero?.description;
+
   return (
     <div>
+      <BreadcrumbSchema items={[{ name: locale === 'fr' ? 'Accueil' : 'Home', url: `/${locale}` }]} />
       <Hero
-        tag={hero?.tag}
-        title={hero?.title}
-        description={hero?.description}
+        tag={heroTag}
+        title={heroTitle}
+        description={heroDescription}
         image={hero?.image}
         imageAlt={hero?.imageAlt}
         catItems={catItems}
@@ -199,7 +211,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         title={featured?.title}
         subtitle={featured?.subtitle}
         chalets={displayChalets}
-        onViewAll="View all chalets"
+        onViewAll={locale === 'fr' ? 'Voir tous les chalets' : 'View all chalets'}
       />
 
       <ExploreSection

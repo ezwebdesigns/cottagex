@@ -7,13 +7,21 @@ import { usePathname } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { getGeneralSettings } from '@/lib/client-general-settings';
 
-export default function Header({ onMenuToggle }: { onMenuToggle?: () => void }) {
+export default function Header({ onMenuToggle, initialLogo }: { onMenuToggle?: () => void; initialLogo?: string | null }) {
   const t = useTranslations();
   const lang = useLocale();
   const pathname = usePathname();
-  const [logo, setLogo] = useState<string | null>(null);
+  const [logo, setLogo] = useState<string | null>(initialLogo ?? null);
 
   useEffect(() => {
+    if (initialLogo !== undefined) {
+      if (initialLogo && initialLogo.startsWith('lib:')) {
+        fetch(`/api/library/${initialLogo.slice(4)}`).then(r => r.ok && r.json()).then(d => setLogo(d?.url || '')).catch(() => setLogo(''));
+      } else {
+        setLogo(initialLogo);
+      }
+      return;
+    }
     getGeneralSettings(lang).then(d => {
       const raw = d.data?.logo ?? null;
       if (raw && raw.startsWith('lib:')) {
@@ -22,25 +30,17 @@ export default function Header({ onMenuToggle }: { onMenuToggle?: () => void }) 
         setLogo(raw);
       }
     }).catch(() => {});
-  }, [lang]);
+  }, [lang, initialLogo]);
 
-  const toggleLang = () => {
-    const otherLocale = lang === 'en' ? 'fr' : 'en';
-    // Handle root path and paths with/without trailing slash
-    let newPath = pathname;
-    if (pathname === '/') {
-      newPath = `/${otherLocale}`;
-    } else if (pathname === '/en' || pathname === '/fr') {
-      newPath = `/${otherLocale}`;
-    } else if (pathname.startsWith('/en/')) {
-      newPath = pathname.replace(/^\/en/, '/fr');
-    } else if (pathname.startsWith('/fr/')) {
-      newPath = pathname.replace(/^\/fr/, '/en');
-    } else {
-      newPath = `/${otherLocale}`;
-    }
-    window.location.href = newPath;
-  };
+  const otherLocale = lang === 'en' ? 'fr' : 'en';
+  const otherLocalePath =
+    pathname === '/' || pathname === '/en' || pathname === '/fr'
+      ? `/${otherLocale}`
+      : pathname.startsWith('/en/')
+        ? pathname.replace(/^\/en/, '/fr')
+        : pathname.startsWith('/fr/')
+          ? pathname.replace(/^\/fr/, '/en')
+          : `/${otherLocale}`;
 
   return (
     <header className="sticky top-0 z-40 backdrop-blur-md bg-white/90 border-b border-slate-200/60">
@@ -66,13 +66,14 @@ export default function Header({ onMenuToggle }: { onMenuToggle?: () => void }) 
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={toggleLang}
+            <Link
+              href={otherLocalePath}
+              prefetch={false}
               className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors min-h-[44px]"
             >
               <Globe className="w-4 h-4 text-[#191e3b]" />
               <span className="text-sm font-semibold text-[#191e3b]">{t('langLabel')}</span>
-            </button>
+            </Link>
           </div>
         </div>
       </div>

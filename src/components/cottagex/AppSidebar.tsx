@@ -11,26 +11,58 @@ const iconMap: Record<string, any> = {
   Compass, BookOpen, MapPin, Info, Mountain, Home, TreePine, Sailboat, Sunrise, Globe, Heart, Star, Search, Image, Settings: SettingsIcon, User,
 };
 
-export default function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen: boolean; onMobileClose: () => void }) {
+type SideMenuData = {
+  sections?: { title: string; items: { label: string; icon: string; href: string }[] }[];
+};
+
+export default function AppSidebar({
+  mobileOpen,
+  onMobileClose,
+  initialSideMenu,
+  initialFavicon,
+}: {
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+  initialSideMenu?: SideMenuData | null;
+  initialFavicon?: string | null;
+}) {
   const pathname = usePathname();
   const lang = pathname.startsWith('/fr') ? 'fr' : 'en';
   const [expanded, setExpanded] = useState(false);
-  const [favicon, setFavicon] = useState<string | null>(undefined!);
-  const [loading, setLoading] = useState(true);
-  const [menuSections, setMenuSections] = useState<{ title: string; items: { label: string; icon: string; href: string }[] }[]>([]);
+  const [favicon, setFavicon] = useState<string | null>(initialFavicon ?? null);
+  const [loading, setLoading] = useState(initialFavicon === undefined);
+  const [menuSections, setMenuSections] = useState<{ title: string; items: { label: string; icon: string; href: string }[] }[]>(initialSideMenu?.sections ?? []);
 
   useEffect(() => {
-    getGeneralSettings(lang).then(d => {
-      const raw = d.data?.favicon ?? null;
-      if (raw && raw.startsWith('lib:')) {
-        fetch(`/api/library/${raw.slice(4)}`).then(r => r.ok && r.json()).then(d => { setFavicon(d?.url || ''); setLoading(false); }).catch(() => { setFavicon(''); setLoading(false); });
+    if (initialSideMenu?.sections) {
+      setMenuSections(initialSideMenu.sections);
+    }
+  }, [initialSideMenu]);
+
+  useEffect(() => {
+    if (initialFavicon !== undefined) {
+      if (initialFavicon && initialFavicon.startsWith('lib:')) {
+        fetch(`/api/library/${initialFavicon.slice(4)}`).then(r => r.ok && r.json()).then(d => { setFavicon(d?.url || ''); setLoading(false); }).catch(() => { setFavicon(''); setLoading(false); });
       } else {
-        setFavicon(raw);
+        setFavicon(initialFavicon);
         setLoading(false);
       }
-    }).catch(() => setLoading(false));
-    fetch(`/api/admin/settings?section=side_menu&locale=${lang}`).then(r => r.json()).then(d => { if (d.data?.sections) setMenuSections(d.data.sections); }).catch(() => {});
-  }, [lang]);
+    } else {
+      getGeneralSettings(lang).then(d => {
+        const raw = d.data?.favicon ?? null;
+        if (raw && raw.startsWith('lib:')) {
+          fetch(`/api/library/${raw.slice(4)}`).then(r => r.ok && r.json()).then(d => { setFavicon(d?.url || ''); setLoading(false); }).catch(() => { setFavicon(''); setLoading(false); });
+        } else {
+          setFavicon(raw);
+          setLoading(false);
+        }
+      }).catch(() => setLoading(false));
+    }
+
+    if (!initialSideMenu?.sections?.length) {
+      fetch(`/api/admin/settings?section=side_menu&locale=${lang}`).then(r => r.json()).then(d => { if (d.data?.sections) setMenuSections(d.data.sections); }).catch(() => {});
+    }
+  }, [lang, initialFavicon, initialSideMenu]);
 
   const interpolate = (text: string) => localizeHref(text?.replace(/\{locale\}/g, lang) ?? '', lang);
 

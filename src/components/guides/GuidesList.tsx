@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Calendar, Clock, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
@@ -28,7 +27,6 @@ type GuidesListProps = {
 const AVATAR_BASE = '/images/mitch-d.jpg';
 
 export default function GuidesList({ locale, articles, page, totalPages }: GuidesListProps) {
-  const router = useRouter();
   const t = useTranslations();
 
   return (
@@ -106,35 +104,56 @@ export default function GuidesList({ locale, articles, page, totalPages }: Guide
 
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-2 pb-8">
-                <button
-                  onClick={() => router.push(`/${locale}/guides?page=${page - 1}`)}
-                  disabled={page <= 1}
-                  className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronLeft size={18} />
-                </button>
+                {page <= 1 ? (
+                  <span
+                    aria-disabled="true"
+                    className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 opacity-30 cursor-not-allowed"
+                  >
+                    <ChevronLeft size={18} />
+                  </span>
+                ) : (
+                  <Link
+                    href={page - 1 <= 1 ? `/${locale}/guides` : `/${locale}/guides?page=${page - 1}`}
+                    prefetch={false}
+                    aria-label={locale === 'fr' ? 'Page précédente' : 'Previous page'}
+                    className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors"
+                  >
+                    <ChevronLeft size={18} />
+                  </Link>
+                )}
 
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
+                  <Link
                     key={p}
-                    onClick={() => router.push(`/${locale}/guides?page=${p}`)}
-                    className={`w-10 h-10 rounded-full font-semibold text-sm transition-colors ${
+                    href={p === 1 ? `/${locale}/guides` : `/${locale}/guides?page=${p}`}
+                    prefetch={false}
+                    className={`w-10 h-10 rounded-full font-semibold text-sm transition-colors flex items-center justify-center ${
                       p === page
                         ? 'bg-[#0f51ec] text-white'
                         : 'border border-slate-200 text-slate-500 hover:bg-slate-50'
                     }`}
                   >
                     {p}
-                  </button>
+                  </Link>
                 ))}
 
-                <button
-                  onClick={() => router.push(`/${locale}/guides?page=${page + 1}`)}
-                  disabled={page >= totalPages}
-                  className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronRight size={18} />
-                </button>
+                {page >= totalPages ? (
+                  <span
+                    aria-disabled="true"
+                    className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 opacity-30 cursor-not-allowed"
+                  >
+                    <ChevronRight size={18} />
+                  </span>
+                ) : (
+                  <Link
+                    href={`/${locale}/guides?page=${page + 1}`}
+                    prefetch={false}
+                    aria-label={locale === 'fr' ? 'Page suivante' : 'Next page'}
+                    className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors"
+                  >
+                    <ChevronRight size={18} />
+                  </Link>
+                )}
               </div>
             )}
           </>

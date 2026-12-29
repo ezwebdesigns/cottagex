@@ -27,7 +27,8 @@ const highlightIconMap: Record<string, React.ReactNode> = {
 export default function LocationTemplate({ locale, slug, pageData, name: nameProp, cottages }: LocationTemplateProps) {
   const t = useTranslations();
   const fallbackName = slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-  const locName = nameProp?.en || fallbackName;
+  const rawFrName = nameProp?.fr ? nameProp.fr.replace(/^(l'|le |la |les )/i, '') : fallbackName;
+  const locName = locale === 'fr' ? (rawFrName.charAt(0).toUpperCase() + rawFrName.slice(1)) : (nameProp?.en || fallbackName);
 
   const ld = pageData?.locationData || {};
   const hero = ld.hero || {};

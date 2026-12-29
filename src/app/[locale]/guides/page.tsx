@@ -19,6 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title,
     description: meta.description,
+    ...(page > 1 ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: `https://chaletexpress.com/${locale}/guides`,
       languages: {

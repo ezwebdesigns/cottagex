@@ -6,7 +6,21 @@ import AppSidebar from '@/components/cottagex/AppSidebar';
 import Header from '@/components/cottagex/Header';
 import Footer from '@/components/cottagex/Footer';
 
-export default function PublicLayoutWrapper({ children }: { children: React.ReactNode }) {
+type PublicLayoutWrapperProps = {
+  children: React.ReactNode;
+  initialFooter?: any;
+  initialSideMenu?: any;
+  initialLogo?: string | null;
+  initialFavicon?: string | null;
+};
+
+export default function PublicLayoutWrapper({
+  children,
+  initialFooter,
+  initialSideMenu,
+  initialLogo,
+  initialFavicon,
+}: PublicLayoutWrapperProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isAdmin = pathname.includes('/admin/');
@@ -17,7 +31,7 @@ export default function PublicLayoutWrapper({ children }: { children: React.Reac
   return (
     <div className="flex min-h-screen bg-white">
       <div className="hidden md:block">
-        <AppSidebar mobileOpen={false} onMobileClose={() => {}} />
+        <AppSidebar mobileOpen={false} onMobileClose={() => {}} initialSideMenu={initialSideMenu} initialFavicon={initialFavicon} />
       </div>
 
       {mobileMenuOpen && (
@@ -25,13 +39,13 @@ export default function PublicLayoutWrapper({ children }: { children: React.Reac
       )}
 
       {mobileMenuOpen && (
-        <AppSidebar mobileOpen={true} onMobileClose={() => setMobileMenuOpen(false)} />
+        <AppSidebar mobileOpen={true} onMobileClose={() => setMobileMenuOpen(false)} initialSideMenu={initialSideMenu} initialFavicon={initialFavicon} />
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <Header onMenuToggle={() => setMobileMenuOpen((v) => !v)} />
+        <Header onMenuToggle={() => setMobileMenuOpen((v) => !v)} initialLogo={initialLogo} />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer initialFooter={initialFooter} />
       </div>
     </div>
   );

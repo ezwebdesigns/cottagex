@@ -5,6 +5,7 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { locales } from '@/i18n/routing';
 import PublicLayoutWrapper from '@/components/PublicLayoutWrapper';
 import { ThirdPartyScripts } from '@/components/ThirdPartyScripts';
+import { getAllSettings } from '@/lib/cached-settings';
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -64,6 +65,7 @@ export default async function LocaleRootLayout({
   setRequestLocale(locale);
 
   const messages = await getMessages();
+  const settings = await getAllSettings(locale).catch(() => ({} as Record<string, any>));
 
   // NOTE: no <html>/<body> here — the root layout owns them. A nested
   // <html> produces invalid HTML, breaks hydration and duplicates the
@@ -72,7 +74,12 @@ export default async function LocaleRootLayout({
     <>
       <ThirdPartyScripts />
       <NextIntlClientProvider locale={locale} messages={messages}>
-        <PublicLayoutWrapper>
+        <PublicLayoutWrapper
+          initialFooter={settings?.footer ?? null}
+          initialSideMenu={settings?.side_menu ?? null}
+          initialLogo={settings?.general?.logo ?? null}
+          initialFavicon={settings?.general?.favicon ?? null}
+        >
           {children}
         </PublicLayoutWrapper>
       </NextIntlClientProvider>

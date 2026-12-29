@@ -55,6 +55,40 @@ const PROVINCE_NAMES: Record<string, string> = {
   newfoundland: 'Newfoundland and Labrador',
 };
 
+const PROVINCE_NAMES_FR: Record<string, string> = {
+  ontario: 'Ontario',
+  quebec: 'Québec',
+  alberta: 'Alberta',
+  'british-columbia': 'Colombie-Britannique',
+  'new-brunswick': 'Nouveau-Brunswick',
+  'nova-scotia': 'Nouvelle-Écosse',
+  manitoba: 'Manitoba',
+  saskatchewan: 'Saskatchewan',
+  pei: 'Île-du-Prince-Édouard',
+  'prince-edward-island': 'Île-du-Prince-Édouard',
+  newfoundland: 'Terre-Neuve-et-Labrador',
+};
+
+const CATEGORY_LABELS_FR: Record<string, string> = {
+  lakefront: "au bord d'un lac",
+  'hot-tub': 'avec spa',
+  family: 'familiaux',
+  luxury: 'de luxe',
+  'pet-friendly': 'acceptant les animaux',
+  mountain: 'en montagne',
+  romantic: 'romantiques',
+  'log-cabin': 'en bois rond',
+  countryside: 'à la campagne',
+  secluded: 'isolés',
+  beach: 'près de la plage',
+  resort: 'en centre de villégiature',
+  skiing: 'de ski',
+  pools: 'avec piscine',
+  hiking: 'de randonnée',
+  coastal: 'côtiers',
+  waterfront: "au bord de l'eau",
+};
+
 function formatTitle(slug: string | null): string {
   if (!slug) return 'Search';
   if (slug === 'pet-friendly') return 'Pet Friendly';
@@ -86,19 +120,39 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // FR templates are hand-written (slugs stay EN; DeepL can't translate
   // dynamic URL segments at runtime).
   const isFr = locale === 'fr';
-  const baseTitle = hasQuery && hasLocation
-    ? (isFr ? `${query} — Chalets à ${location}` : `${query} Cottages in ${location}`)
-    : hasQuery
-      ? (isFr ? `Chalets ${query}` : `${query} Cottages`)
-      : (isFr ? 'Recherche de chalets au Canada' : 'Search Canadian Cottage Rentals');
+  const queryFr = querySlug ? (CATEGORY_LABELS_FR[querySlug] || query) : '';
+  const locFr = locationSlug ? (PROVINCE_NAMES_FR[locationSlug] || location) : '';
+  const baseTitle = isFr
+    ? hasQuery && hasLocation
+      ? `Chalets à louer ${queryFr} — ${locFr} (2026)`
+      : hasQuery
+        ? `Chalets à louer ${queryFr} au Canada (2026)`
+        : hasLocation
+          ? `Chalets à louer — ${locFr} (2026)`
+          : 'Recherche de chalets à louer au Canada (2026)'
+    : hasQuery && hasLocation
+      ? `${query} Cottage Rentals in ${location} (2026)`
+      : hasQuery
+        ? `${query} Cottage Rentals in Canada (2026) — Verified Cabins`
+        : hasLocation
+          ? `Cottage Rentals in ${location} (2026) — Verified Cabins`
+          : 'Search Canadian Cottage Rentals (2026) — Lake Houses & Cabins';
   const title = page > 1 && !hasFilterParams ? `${baseTitle} — Page ${page}` : baseTitle;
-  const description = hasQuery && hasLocation
-    ? (isFr
-      ? `Trouvez des chalets ${query.toLowerCase()} à ${location}. Parcourez les locations de vacances haut de gamme au Canada avec réservation sécurisée VRBO.`
-      : `Find ${query.toLowerCase()} cottages in ${location}. Browse premium vacation rentals across Canada with secure VRBO booking.`)
-    : (isFr
-      ? `Recherchez et découvrez des locations de chalets haut de gamme partout au Canada. Maisons au bord d'un lac, chalets de montagne et cabanes en pleine nature.`
-      : 'Search and discover premium cottage rentals across Canada. Browse lake houses, mountain lodges, and wilderness cabins.');
+  const description = isFr
+    ? hasQuery && hasLocation
+      ? `Trouvez des chalets ${queryFr} à louer — ${locFr}. Comparez les locations de vacances au Canada et réservez en toute sécurité sur VRBO et Expedia.`
+      : hasQuery
+        ? `Découvrez les meilleurs chalets ${queryFr} à louer au Canada. Comparez les prix, avis et disponibilités sur VRBO et Expedia.`
+        : hasLocation
+          ? `Comparez les chalets à louer — ${locFr}. Maisons au bord de l'eau, chalets avec spa et cabanes en nature avec réservation sécurisée VRBO.`
+          : "Recherchez et comparez des locations de chalets partout au Canada. Maisons au bord d'un lac, chalets de montagne et cabanes en pleine nature."
+    : hasQuery && hasLocation
+      ? `Find ${query.toLowerCase()} cottage rentals in ${location}. Compare top-rated vacation cabins and book securely on VRBO and Expedia.`
+      : hasQuery
+        ? `Browse verified ${query.toLowerCase()} cottage rentals across Canada. Compare ratings, prices, and book securely on VRBO and Expedia.`
+        : hasLocation
+          ? `Browse cottage rentals in ${location}. Compare lake houses, hot tub cabins, and wilderness retreats with secure VRBO booking.`
+          : 'Search and discover verified cottage rentals across Canada. Compare lake houses, mountain lodges, and wilderness cabins.';
 
   const path = slug ? slug.join('/') : '';
   const canonical = `https://chaletexpress.com/${locale}/search${path ? '/' + path : ''}`;
@@ -128,7 +182,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title,
     description,
-    robots: (!hasResults || hasFilterParams) ? { index: false, follow: true } : undefined,
+    robots: (!hasResults || hasFilterParams || page > 1) ? { index: false, follow: true } : { index: true, follow: true },
     alternates: {
       canonical,
       languages: {

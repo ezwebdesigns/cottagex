@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ContactForm from '@/components/contact/ContactForm';
+import { BreadcrumbSchema } from '@/components/seo/SchemaOrg';
 import { seoFor } from '@/lib/seo-meta';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -17,12 +18,22 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       },
     },
     openGraph: {
-      title: "Contact Chalet Express",
+      title: meta.title,
       description: meta.description,
+      locale: locale === 'fr' ? 'fr_CA' : 'en_CA',
     },
   };
 }
 
-export default function ContactPage() {
-  return <ContactForm />;
+export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  return (
+    <>
+      <BreadcrumbSchema items={[
+        { name: locale === 'fr' ? 'Accueil' : 'Home', url: `/${locale}` },
+        { name: 'Contact', url: `/${locale}/contact` },
+      ]} />
+      <ContactForm />
+    </>
+  );
 }
