@@ -72,11 +72,12 @@ export function proxy(request: NextRequest) {
       // never be served from a shared cache).
       response.headers.set('Cache-Control', 'no-store, must-revalidate')
     } else if (request.method === 'GET' && !isSearch) {
-      // Edge-cache public pages 5 min, serve stale 10 min while revalidating.
-      // Search excluded: unbounded URL space (bots) for little SEO value.
-      response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+      // Edge-cache public pages 24h, serve stale 7d while revalidating.
+      response.headers.set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800')
+    } else if (request.method === 'GET' && isSearch) {
+      // Edge-cache search pages 1h to protect Neon from bot crawls.
+      response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400')
     }
-    // Search pages keep the framework default (dynamic, uncached at edge).
     return response
   }
 

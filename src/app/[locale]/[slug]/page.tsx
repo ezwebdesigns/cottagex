@@ -8,7 +8,7 @@ import { auth } from '@/lib/auth';
 import StandardTemplate from '@/templates/StandardTemplate';
 import DestinationsTemplate from '@/templates/DestinationsTemplate';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 

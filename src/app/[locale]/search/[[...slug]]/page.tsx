@@ -3,7 +3,7 @@ import { locales } from '@/i18n/routing';
 import { getAllSettings } from '@/lib/cached-settings';
 import SearchTemplate from '@/templates/SearchTemplate';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const dynamic = 'force-dynamic';
 
 type Props = {

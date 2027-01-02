@@ -4,8 +4,7 @@ import GuidesList from '@/components/guides/GuidesList';
 import { BreadcrumbSchema } from '@/components/seo/SchemaOrg';
 import { seoFor } from '@/lib/seo-meta';
 
-export const revalidate = 3600;
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string }> };
 

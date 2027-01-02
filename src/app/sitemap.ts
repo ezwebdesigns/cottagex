@@ -25,7 +25,7 @@ const SEARCH_PAGES = [
   '', 'pet-friendly', 'lakefront', 'hot-tub', 'luxury', 'family', 'mountain',
 ];
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type Entry = MetadataRoute.Sitemap[number];
 

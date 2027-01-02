@@ -17,8 +17,7 @@ import { seoFor } from '@/lib/seo-meta';
 import { formatCottageLocation } from '@/lib/cottage-location';
 import { BreadcrumbSchema } from '@/components/seo/SchemaOrg';
 
-export const revalidate = 3600;
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ locale: string }> };
 

@@ -12,8 +12,7 @@ import ArticleListicle from '@/templates/ArticleListicle';
 import { generateToc, injectHeadingIds } from '@/lib/extract-toc';
 import { extractShortcodes, fetchCottagesForShortcodes } from '@/lib/shortcode-cottages';
 
-export const revalidate = 3600;
-export const dynamic = 'force-dynamic';
+export const revalidate = 86400;
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
